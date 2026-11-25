@@ -26,20 +26,71 @@ export const priority = z.enum(["urgent", "high", "normal", "low"]);
 export const issueType = z.enum(["task", "bug", "story"]);
 export const projectRole = z.enum(["admin", "contributor", "viewer"]);
 export const issueOrder = z.enum(["newest", "oldest"]);
+export const mfaCode = z
+  .string()
+  .trim()
+  .regex(/^(?:[0-9]{6}|[0-9a-fA-F]{24})$/);
+export const mfaEnrollInput = z.strictObject({
+  password: z.string().min(1).max(256),
+});
+export const mfaVerifyInput = z.strictObject({
+  code: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{6}$/),
+});
 export const loginInput = z.strictObject({
   username,
   password: z.string().min(1).max(256),
+  code: mfaCode.optional(),
 });
 export const passwordInput = z.strictObject({
   currentPassword: z.string().min(1).max(256),
   newPassword: password,
 });
-export const userInput = z.strictObject({
+const identityFields = {
   username,
   email: z.email().trim().max(254).toLowerCase(),
-  displayName: z.string().trim().min(1).max(80),
+  displayName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .refine((value) => !value.includes("\0")),
+};
+export const userInput = z.strictObject({
+  ...identityFields,
   password,
+  activate: z.boolean().default(true),
 });
+export const accountQuery = z.strictObject({
+  q: z
+    .string()
+    .trim()
+    .max(254)
+    .refine((value) => !value.includes("\0"))
+    .default(""),
+});
+export const editAccountInput = z
+  .strictObject(identityFields)
+  .partial()
+  .refine((value) => Object.keys(value).length > 0);
+export const auditReason = z
+  .string()
+  .trim()
+  .min(3)
+  .max(500)
+  .refine((value) => !value.includes("\0"));
+export const accountActionInput = z.strictObject({ reason: auditReason });
+export const resetAccountInput = accountActionInput.extend({ password });
+export const accountStates = z.enum([
+  "provisioned",
+  "active",
+  "suspended",
+  "archived",
+]);
+export type AccountState = z.infer<typeof accountStates>;
+export type EditAccount = z.infer<typeof editAccountInput>;
 export const workspaceInput = z.strictObject({ name: title, slug });
 export const workspaceMemberInput = z.strictObject({ username });
 export const projectInput = z.strictObject({
@@ -123,7 +174,14 @@ export type User = {
   isAdmin: boolean;
   mustChangePassword: boolean;
 };
-export type Session = { user: User; csrfToken: string };
+export type Session = {
+  user: User;
+  csrfToken: string;
+  mfaEnrollmentRequired: boolean;
+  mfaEnabled: boolean;
+};
+export type MfaEnrollment = { secret: string };
+export type MfaConfirmation = { session: Session; recoveryCodes: string[] };
 export type Workspace = {
   id: string;
   name: string;
@@ -161,11 +219,23 @@ export type Member = {
   displayName: string;
   role: string;
 };
-export type Account = User & { email: string };
+export type Account = User & {
+  email: string;
+  state: AccountState;
+  revision: number;
+  mfaEnabled: boolean;
+};
+export type AccountAccess = {
+  state: AccountState;
+  passwordChangeRequired: boolean;
+  workspaceGrants: { id: string; name: string; role: Workspace["role"] }[];
+  projectGrants: { id: string; name: string; key: string; role: ProjectRole }[];
+};
 export type AuditEvent = {
   id: string;
   action: string;
   actor: string | null;
   source: string;
+  reason: string | null;
   createdAt: string;
 };

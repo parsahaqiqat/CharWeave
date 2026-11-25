@@ -37,6 +37,9 @@ export async function api<T>(
   }
   const result = await response.json().catch(() => null);
   if (!response.ok) {
+    if (path !== "/auth/me" && result?.error?.code === "UNAUTHENTICATED") {
+      window.dispatchEvent(new Event("charweave:session-revoked"));
+    }
     throw new RequestError(
       response.status,
       result?.error?.code ?? "UNKNOWN",

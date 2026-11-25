@@ -3,9 +3,14 @@ import "reflect-metadata";
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
-import { userInput } from "@charweave/contracts";
+import {
+  auditReason,
+  password,
+  userInput,
+  username,
+} from "@charweave/contracts";
 import { checkSchema, rows, sql } from "@charweave/db";
-import { createAccount } from "./accounts.js";
+import { createAccount, recoverAdmin } from "./accounts.js";
 import { Store } from "./store.js";
 import { ApiError, parse } from "./http.js";
 
@@ -68,12 +73,13 @@ async function cli() {
     return;
   }
   const isCreate = group === "admin" && command === "create";
+  const isRecovery = group === "admin" && command === "recover";
   const isList = group === "admin" && command === "list" && args.length === 0;
   const isDoctor = group === "doctor" && !command;
-  if (!isCreate && !isList && !isDoctor) {
+  if (!isCreate && !isRecovery && !isList && !isDoctor) {
     throw new ApiError(
       "USAGE",
-      "Usage: charweave admin create --username NAME --email ADDRESS [--password-stdin] | admin list | doctor | version",
+      "Usage: charweave admin create --username NAME --email ADDRESS [--password-stdin] | admin recover --username NAME --reason REASON --confirm | admin list | doctor | version",
       400,
     );
   }
@@ -96,6 +102,28 @@ async function cli() {
       password: await readPassword(values["password-stdin"] ?? false),
     });
   }
+  let recovery;
+  if (isRecovery) {
+    const { values } = parseArgs({
+      args,
+      options: {
+        username: { type: "string" },
+        reason: { type: "string" },
+        confirm: { type: "boolean" },
+      },
+    });
+    if (!values.confirm)
+      throw new ApiError(
+        "RECOVERY_CONFIRMATION",
+        "Supply --confirm to reset the administrator’s password and MFA.",
+        403,
+      );
+    recovery = {
+      username: parse(username, values.username),
+      reason: parse(auditReason, values.reason),
+      password: parse(password, await readPassword(false)),
+    };
+  }
   const store = new Store();
   try {
     await checkSchema(store.db);
@@ -107,6 +135,20 @@ async function cli() {
           username: account.username,
           role: "installation_admin",
           status: "enrolled",
+        }),
+      );
+    } else if (recovery) {
+      const id = await recoverAdmin(
+        store,
+        recovery.username,
+        recovery.reason,
+        recovery.password,
+      );
+      console.log(
+        JSON.stringify({
+          id,
+          username: recovery.username,
+          status: "recovered",
         }),
       );
     } else if (isList) {
@@ -129,7 +171,9 @@ async function cli() {
 cli().catch((error: unknown) => {
   if (error instanceof ApiError) {
     console.error(error.message);
-    process.exitCode = error.getStatus() === 409 ? 3 : 2;
+    const status = error.getStatus();
+    process.exitCode =
+      status === 409 || status === 404 ? 3 : status === 403 ? 4 : 2;
   } else if (
     error instanceof TypeError &&
     "code" in error &&

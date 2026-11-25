@@ -25,6 +25,7 @@ services:
       - db_root_secret:/run/charweave/db-root
       - migration_secret:/run/charweave/migration
       - app_db_secret:/run/charweave/app-db
+      - app_security:/run/charweave/security
 
   db:
     build:
@@ -69,6 +70,7 @@ services:
     networks: [database, frontend]
     volumes:
       - app_db_secret:/run/charweave/app-db:ro
+      - app_security:/run/charweave/security:ro
     healthcheck:
       test:
         [
@@ -135,3 +137,4 @@ volumes:
   db_root_secret:
   migration_secret:
   app_db_secret:
+  app_security:

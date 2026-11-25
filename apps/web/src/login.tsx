@@ -6,7 +6,8 @@ import {
   Terminal,
 } from "lucide-react";
 import type { Session } from "@charweave/contracts";
-import { api } from "./api";
+import { useState } from "react";
+import { api, RequestError } from "./api";
 import { AsyncForm, Brand, Field, field, PasswordField } from "./ui";
 
 export function Login({
@@ -25,6 +26,7 @@ export function Login({
   onCheckSetup: () => void;
 }) {
   const changing = Boolean(session?.user.mustChangePassword);
+  const [showCode, setShowCode] = useState(false);
   return (
     <main className="auth-page">
       <section className="auth-form-side">
@@ -72,23 +74,33 @@ export function Login({
                 submitLabel={changing ? "Change password" : "Sign in"}
                 onSubmit={async (form) => {
                   const currentPassword = field(form, "current-password");
-                  const updated = changing
-                    ? await api<Session>("/auth/password/change", {
-                        method: "POST",
-                        csrf: session?.csrfToken,
-                        body: {
-                          currentPassword,
-                          newPassword: field(form, "new-password"),
-                        },
-                      })
-                    : await api<Session>("/auth/login", {
-                        method: "POST",
-                        body: {
-                          username: field(form, "username"),
-                          password: currentPassword,
-                        },
-                      });
-                  onSession(updated);
+                  try {
+                    const updated = changing
+                      ? await api<Session>("/auth/password/change", {
+                          method: "POST",
+                          csrf: session?.csrfToken,
+                          body: {
+                            currentPassword,
+                            newPassword: field(form, "new-password"),
+                          },
+                        })
+                      : await api<Session>("/auth/login", {
+                          method: "POST",
+                          body: {
+                            username: field(form, "username"),
+                            password: currentPassword,
+                            code: field(form, "code") || undefined,
+                          },
+                        });
+                    onSession(updated);
+                  } catch (error) {
+                    if (
+                      error instanceof RequestError &&
+                      error.code === "MFA_REQUIRED"
+                    )
+                      setShowCode(true);
+                    throw error;
+                  }
                 }}
               >
                 {!changing && (
@@ -107,6 +119,16 @@ export function Login({
                   label={changing ? "Temporary password" : "Password"}
                   autoComplete="current-password"
                 />
+                {showCode && !changing && (
+                  <Field label="Authenticator or recovery code">
+                    <input
+                      name="code"
+                      autoComplete="one-time-code"
+                      maxLength={24}
+                      required
+                    />
+                  </Field>
+                )}
                 {changing && (
                   <PasswordField
                     label="New password"

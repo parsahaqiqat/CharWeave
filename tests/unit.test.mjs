@@ -43,3 +43,8 @@ test("issue create supplies defaults and rejects invalid dates and unknown field
     false,
   );
 });
+
+test("TOTP matches the RFC 6238 SHA-1 test vector at 59 seconds", async () => {
+  const { totp } = await import("../apps/api/dist/mfa.js");
+  assert.equal(totp(Buffer.from("12345678901234567890"), 1), "287082");
+});

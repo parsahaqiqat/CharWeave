@@ -19,11 +19,18 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { Project, Session, Status, Workspace } from "@charweave/contracts";
+import type {
+  MfaConfirmation,
+  Project,
+  Session,
+  Status,
+  Workspace,
+} from "@charweave/contracts";
 import { Administration, Members } from "./administration";
 import { api, RequestError, sessionKey } from "./api";
 import { Issues } from "./issues";
 import { Login } from "./login";
+import { MfaEnrollmentForm, RecoveryCodes, RequiredMfa } from "./mfa";
 import { rootRoute } from "./navigation";
 import type { Search } from "./navigation";
 import {
@@ -42,13 +49,20 @@ function WorkspaceShell({
   session,
   onLogout,
   onSession,
+  onMfaComplete,
 }: {
   session: Session;
   onLogout: () => Promise<void>;
   onSession: (value: Session) => void;
+  onMfaComplete: (value: MfaConfirmation) => void;
 }) {
   const [dialog, setDialog] = useState<
-    "workspace" | "project" | "workspaceMembers" | "projectMembers" | "password"
+    | "workspace"
+    | "project"
+    | "workspaceMembers"
+    | "projectMembers"
+    | "password"
+    | "mfa"
   >();
   const [creatingIssue, setCreatingIssue] = useState<Status>();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -324,6 +338,19 @@ function WorkspaceShell({
                   <LogOut size={16} />
                   Sign out
                 </button>
+                {!session.mfaEnabled && (
+                  <button
+                    className="utility-link"
+                    onClick={(event) => {
+                      const menu = event.currentTarget.closest("details");
+                      if (menu) menu.open = false;
+                      setDialog("mfa");
+                    }}
+                  >
+                    <Shield size={16} />
+                    Set up two-factor authentication
+                  </button>
+                )}
                 <ErrorNote error={logoutError} />
               </div>
             </details>
@@ -538,6 +565,18 @@ function WorkspaceShell({
       {dialog === "projectMembers" && project && (
         <Members location={project} session={session} close={close} />
       )}
+      {dialog === "mfa" && (
+        <Dialog title="Set up two-factor authentication" onClose={close}>
+          <MfaEnrollmentForm
+            session={session}
+            onComplete={(value) => {
+              close();
+              onMfaComplete(value);
+            }}
+            cancel={close}
+          />
+        </Dialog>
+      )}
       {dialog === "password" && (
         <Dialog title="Change password" onClose={close}>
           <AsyncForm
@@ -573,10 +612,12 @@ function WorkspaceShell({
 }
 
 export function App() {
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>();
   const client = useQueryClient();
   const navigate = rootRoute.useNavigate();
   const session = useQuery({
     queryKey: sessionKey,
+    refetchInterval: (query) => (query.state.data ? 15000 : false),
     queryFn: () =>
       api<Session>("/auth/me").catch((error: unknown) => {
         if (error instanceof RequestError && error.status === 401) return null;
@@ -589,9 +630,24 @@ export function App() {
     enabled: session.data === null,
     refetchInterval: (query) => (query.state.data?.required ? 5000 : false),
   });
-  const signedIn = (value: Session) => client.setQueryData(sessionKey, value);
+  const signedIn = (value: Session) => {
+    void client.cancelQueries({ queryKey: sessionKey });
+    client.setQueryData(sessionKey, value);
+  };
+  const onMfaComplete = (result: MfaConfirmation) => {
+    signedIn(result.session);
+    setRecoveryCodes(result.recoveryCodes);
+  };
+  useEffect(() => {
+    const revoked = () =>
+      void client.invalidateQueries({ queryKey: sessionKey });
+    window.addEventListener("charweave:session-revoked", revoked);
+    return () =>
+      window.removeEventListener("charweave:session-revoked", revoked);
+  }, [client]);
   useEffect(() => {
     if (session.data === null) {
+      setRecoveryCodes(undefined);
       client.removeQueries({
         predicate: (query) =>
           query.queryKey[0] !== sessionKey[0] && query.queryKey[0] !== "setup",
@@ -633,6 +689,28 @@ export function App() {
         </button>
       </main>
     );
+  if (recoveryCodes && session.data)
+    return (
+      <main className="bootstrap-screen">
+        <Brand />
+        <RecoveryCodes
+          codes={recoveryCodes}
+          onClose={() => setRecoveryCodes(undefined)}
+        />
+      </main>
+    );
+  if (
+    session.data?.mfaEnrollmentRequired &&
+    !session.data.user.mustChangePassword
+  ) {
+    return (
+      <RequiredMfa
+        session={session.data}
+        onComplete={onMfaComplete}
+        onLogout={() => void logout().catch(() => session.refetch())}
+      />
+    );
+  }
   if (!session.data || session.data.user.mustChangePassword) {
     return (
       <Login
@@ -652,6 +730,7 @@ export function App() {
       session={session.data}
       onLogout={logout}
       onSession={signedIn}
+      onMfaComplete={onMfaComplete}
     />
   );
 }

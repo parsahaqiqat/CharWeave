@@ -1,5 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import type { AriaAttributes, FormEvent, ReactNode } from "react";
 import { CircleAlert, Eye, EyeOff, Layers, X } from "lucide-react";
 import { errorMessage } from "./api";
 
@@ -33,11 +40,17 @@ export function Field({
   children: ReactNode;
   hint?: string;
 }) {
+  const id = useId();
   return (
     <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint && <small>{hint}</small>}
+      <span id={id}>{label}</span>
+      {isValidElement<AriaAttributes>(children)
+        ? cloneElement(children, {
+            "aria-labelledby": id,
+            "aria-describedby": hint ? `${id}-hint` : undefined,
+          })
+        : children}
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
     </label>
   );
 }

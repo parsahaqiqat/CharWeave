@@ -39,9 +39,27 @@ jobs:
           docker compose -p "$CW_TEST_COMPOSE_PROJECT" up --build -d --wait
           pnpm test:e2e
           pnpm test:integration
+      - name: Verify HTTPS and administrator MFA with Caddy’s local CA
+        env:
+          CHARWEAVE_DOMAIN: localhost
+          CHARWEAVE_BIND_ADDRESS: 127.0.0.1
+          CHARWEAVE_HTTP_PORT: "18088"
+          CHARWEAVE_HTTPS_PORT: "18443"
+          CHARWEAVE_HTTPS_SUFFIX: ":18443"
+          CW_TEST_ORIGIN: https://localhost:18443
+          CW_TEST_HTTP_ORIGIN: http://localhost:18088
+          CW_TEST_COMPOSE_PROJECT: charweave-ci-server
+        run: |
+          export CW_TEST_ADMIN_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url"))')"
+          ca_dir="$(mktemp -d)"
+          docker compose -f compose.yaml -f compose.server.yaml -p "$CW_TEST_COMPOSE_PROJECT" up --build -d --wait
+          docker compose -f compose.yaml -f compose.server.yaml -p "$CW_TEST_COMPOSE_PROJECT" cp gateway:/data/caddy/pki/authorities/local/root.crt "$ca_dir/root.crt"
+          NODE_EXTRA_CA_CERTS="$ca_dir/root.crt" pnpm test:server
       - name: Show service state
         if: failure()
         run: docker compose -p "$CW_TEST_COMPOSE_PROJECT" ps -a
       - name: Remove isolated test stack
         if: always()
-        run: docker compose -p "$CW_TEST_COMPOSE_PROJECT" down --volumes
+        run: |
+          docker compose -p "$CW_TEST_COMPOSE_PROJECT" down --volumes
+          CHARWEAVE_DOMAIN=localhost docker compose -f compose.yaml -f compose.server.yaml -p charweave-ci-server down --volumes

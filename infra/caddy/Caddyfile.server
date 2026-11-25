@@ -1,0 +1,21 @@
+{
+  admin off
+  persist_config off
+  skip_install_trust
+  auto_https disable_redirects
+  http_port 8080
+  https_port 8443
+}
+
+http://{$CW_DOMAIN}:8080 {
+  redir {$CW_PUBLIC_ORIGIN}{uri} 308
+}
+
+https://{$CW_DOMAIN}:8443 {
+  header Strict-Transport-Security "max-age=31536000"
+  import routes.caddy
+}
+
+http://:8090 {
+  reverse_proxy /api/v1/health/ready api:3000
+}

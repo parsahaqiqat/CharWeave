@@ -10,6 +10,7 @@ import type {
   Workspace,
 } from "@charweave/contracts";
 import { api } from "./api";
+import { AccountDetails, AccountStateLabel } from "./account-details";
 import {
   AsyncForm,
   Avatar,
@@ -114,6 +115,16 @@ export function Members({
 const auditNames: Record<string, string> = {
   "admin.enroll": "Installation administrator enrolled",
   "account.create": "Account created",
+  "account.edit": "Account edited",
+  "account.activate": "Account activated",
+  "account.suspend": "Account deactivated",
+  "account.reactivate": "Account reactivated",
+  "account.archive": "Account archived",
+  "account.reset_password": "Temporary password assigned",
+  "account.mfa_enroll": "Two-factor authentication enabled",
+  "account.reset_mfa": "Two-factor authentication reset",
+  "account.revoke_sessions": "Account sessions revoked",
+  "admin.recover": "Installation administrator recovered",
   "account.password_change": "Password changed",
   "workspace.create": "Workspace created",
   "workspace.member_add": "Workspace member added",
@@ -125,13 +136,16 @@ const auditNames: Record<string, string> = {
 
 export function Administration({ session }: { session: Session }) {
   const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<string>();
+  const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"accounts" | "audit">("accounts");
   const client = useQueryClient();
   const accountsKey = ["accounts", session.user.id];
   const auditKey = ["audit", session.user.id];
   const users = useQuery({
-    queryKey: accountsKey,
-    queryFn: () => api<Account[]>("/admin/users"),
+    queryKey: [...accountsKey, search],
+    queryFn: () =>
+      api<Account[]>(`/admin/users?${new URLSearchParams({ q: search })}`),
     enabled: tab === "accounts",
   });
   const audit = useQuery({
@@ -139,6 +153,12 @@ export function Administration({ session }: { session: Session }) {
     queryFn: () => api<AuditEvent[]>("/admin/audit"),
     enabled: tab === "audit",
   });
+
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: accountsKey }),
+      client.invalidateQueries({ queryKey: auditKey }),
+    ]);
 
   return (
     <>
@@ -179,9 +199,23 @@ export function Administration({ session }: { session: Session }) {
       <div className="content-area">
         {tab === "accounts" ? (
           <>
+            <div className="account-search">
+              <Field label="Find an account">
+                <input
+                  type="search"
+                  value={search}
+                  maxLength={254}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Name, username or email"
+                />
+              </Field>
+            </div>
             <ErrorNote error={users.error} />
             {users.isPending && <p role="status">Loading accounts…</p>}
-            {!users.isError && users.data && (
+            {users.data?.length === 0 && (
+              <p role="status">No matching accounts.</p>
+            )}
+            {!users.isError && !!users.data?.length && (
               <div className="table-wrap">
                 <table className="issue-table">
                   <thead>
@@ -189,6 +223,7 @@ export function Administration({ session }: { session: Session }) {
                       <th scope="col">Name</th>
                       <th scope="col">Username</th>
                       <th scope="col">Role</th>
+                      <th scope="col">Status</th>
                       <th scope="col">Password</th>
                     </tr>
                   </thead>
@@ -196,14 +231,21 @@ export function Administration({ session }: { session: Session }) {
                     {users.data.map((user) => (
                       <tr key={user.id}>
                         <td>
-                          <span className="account-name">
+                          <button
+                            className="table-issue account-name"
+                            aria-label={`Manage ${user.displayName}`}
+                            onClick={() => setSelected(user.id)}
+                          >
                             <Avatar name={user.displayName} />
                             {user.displayName}
-                          </span>
+                          </button>
                         </td>
                         <td>{user.username}</td>
                         <td>
                           {user.isAdmin ? "Installation admin" : "Member"}
+                        </td>
+                        <td>
+                          <AccountStateLabel state={user.state} />
                         </td>
                         <td>{user.mustChangePassword ? "Temporary" : "Set"}</td>
                       </tr>
@@ -219,13 +261,14 @@ export function Administration({ session }: { session: Session }) {
             {audit.isPending && <p role="status">Loading audit log…</p>}
             {!audit.isError && audit.data && (
               <div className="table-wrap">
-                <table className="issue-table">
+                <table className="issue-table audit-table">
                   <thead>
                     <tr>
                       <th scope="col">Event</th>
                       <th scope="col">Actor</th>
                       <th scope="col">Source</th>
                       <th scope="col">Time</th>
+                      <th scope="col">Reason</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -240,6 +283,7 @@ export function Administration({ session }: { session: Session }) {
                             timeStyle: "short",
                           }).format(new Date(event.createdAt))}
                         </td>
+                        <td>{event.reason ?? "—"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -249,6 +293,14 @@ export function Administration({ session }: { session: Session }) {
           </>
         )}
       </div>
+      {selected && (
+        <AccountDetails
+          id={selected}
+          session={session}
+          close={() => setSelected(undefined)}
+          refresh={refresh}
+        />
+      )}
       {creating && (
         <Dialog title="New account" onClose={() => setCreating(false)}>
           <p className="dialog-intro">
@@ -267,12 +319,10 @@ export function Administration({ session }: { session: Session }) {
                   displayName: field(form, "displayName"),
                   email: field(form, "email"),
                   password: field(form, "new-password"),
+                  activate: form.get("activate") === "on",
                 },
               });
-              await Promise.all([
-                client.invalidateQueries({ queryKey: accountsKey }),
-                client.invalidateQueries({ queryKey: auditKey }),
-              ]);
+              await refresh();
               setCreating(false);
             }}
           >
@@ -290,6 +340,10 @@ export function Administration({ session }: { session: Session }) {
               autoComplete="new-password"
               isNew
             />
+            <label className="account-checkbox">
+              <input type="checkbox" name="activate" />
+              Allow sign-in immediately
+            </label>
           </AsyncForm>
         </Dialog>
       )}

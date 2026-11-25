@@ -13,7 +13,7 @@ export const testPassword = () => randomBytes(24).toString("base64url");
 export function enrollTestAdmin() {
   assert.match(
     origin ?? "",
-    /^http:\/\/localhost:\d+$/,
+    /^https?:\/\/localhost:\d+$/,
     "Set CW_TEST_ORIGIN to a disposable Compose stack.",
   );
   assert.match(

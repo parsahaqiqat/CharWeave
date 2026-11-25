@@ -21,6 +21,7 @@ const files = [
   ["/run/charweave/db-root/installation", postgres, postgres],
   ["/run/charweave/migration/password", runtime, postgres],
   ["/run/charweave/app-db/password", runtime, postgres],
+  ["/run/charweave/security/mfa.key", runtime, runtime, true],
 ];
 
 function syncDirectory(path) {
@@ -54,9 +55,9 @@ function generate(path, user, group) {
 
 try {
   const existingDatabase = readdirSync("/var/lib/charweave-db").length > 0;
-  for (const [path, user, group] of files) {
+  for (const [path, user, group, addedInUpgrade] of files) {
     if (!existsSync(path)) {
-      if (existingDatabase)
+      if (existingDatabase && !addedInUpgrade)
         throw new Error(
           "A database exists but a required credential is missing.",
         );

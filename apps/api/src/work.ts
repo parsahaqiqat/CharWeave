@@ -216,7 +216,7 @@ export class Work {
       const member = await one<Member>(
         db,
         sql`SELECT id, username, display_name AS "displayName", 'member' AS role
-        FROM users WHERE username = ${username}`,
+        FROM users WHERE username = ${username} AND state IN ('active', 'provisioned')`,
       );
       if (!member) throw notFound();
       const added = await one(
@@ -245,8 +245,8 @@ export class Work {
         db,
         sql`SELECT 1 FROM project_members m
         WHERE m.workspace_id = ${id} AND m.user_id = ${memberId} AND m.role = 'admin'
-          AND NOT EXISTS (SELECT 1 FROM project_members a
-            WHERE a.project_id = m.project_id AND a.user_id <> m.user_id AND a.role = 'admin') LIMIT 1`,
+          AND NOT EXISTS (SELECT 1 FROM project_members a JOIN users u ON u.id = a.user_id
+            WHERE a.project_id = m.project_id AND a.user_id <> m.user_id AND a.role = 'admin' AND u.state = 'active') LIMIT 1`,
       );
       if (ownsProject)
         throw conflict(
@@ -294,7 +294,7 @@ export class Work {
         db,
         sql`SELECT u.id, u.username, u.display_name AS "displayName", ${role}::text AS role
         FROM users u JOIN workspace_members w ON w.user_id = u.id
-        WHERE w.workspace_id = ${project.workspaceId} AND u.username = ${username}`,
+        WHERE w.workspace_id = ${project.workspaceId} AND u.username = ${username} AND u.state IN ('active', 'provisioned')`,
       );
       if (!member) throw notFound();
       await db.execute(sql`INSERT INTO project_members (workspace_id, project_id, user_id, role)

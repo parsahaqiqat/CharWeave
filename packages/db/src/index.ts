@@ -50,7 +50,7 @@ export async function one<T extends Record<string, unknown>>(
   return (await rows<T>(db, query))[0];
 }
 
-export const schemaVersion = "001_foundation.sql";
+export const schemaVersion = "003_mfa.sql";
 
 export async function checkSchema(db: Executor) {
   const version = await one<{ id: string }>(

@@ -17,6 +17,7 @@ import {
   WorkController,
 } from "./controllers.js";
 import { ApiError } from "./http.js";
+import { Mfa } from "./mfa.js";
 import { Store } from "./store.js";
 import { Work } from "./work.js";
 
@@ -96,7 +97,7 @@ class Errors implements ExceptionFilter {
     HealthController,
     WorkController,
   ],
-  providers: [Accounts, Store, Work],
+  providers: [Accounts, Mfa, Store, Work],
 })
 class AppModule {}
 
@@ -126,6 +127,7 @@ async function start() {
   app.useGlobalFilters(new Errors());
   app.enableShutdownHooks();
   await checkSchema(app.get(Store).db);
+  await app.get(Mfa).validateKey();
   await app.listen(3000, "0.0.0.0");
   console.log("CharWeave API listening on port 3000.");
 }

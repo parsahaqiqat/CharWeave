@@ -1,6 +1,6 @@
 # CharWeave
 
-CharWeave is Chartaab’s self-hosted workspace for organizing projects and tracking issues. This first implementation runs locally with Docker Compose and uses Chartaab’s bundled design tokens.
+CharWeave is Chartaab’s self-hosted workspace for organizing projects and tracking issues. This implementation runs with Docker Compose, supports an HTTPS server profile, and uses Chartaab’s bundled design tokens.
 
 ## Run locally
 
@@ -15,15 +15,44 @@ Enter and confirm a unique password of at least 12 characters at the hidden prom
 
 The Compose gateway binds to loopback. Set `CHARWEAVE_PORT` in `.env` to change the port and keep using `http://localhost:<port>`. The source build downloads its pinned dependencies and base images. CharWeave uses the bundled Chartaab theme.
 
+## Run on a server
+
+Use Docker Compose 2.24.4 or later. Point your hostname at the server and allow inbound TCP ports 80 and 443 for Caddy’s public certificate validation and HTTPS traffic. Only the gateway publishes host ports.
+
+```sh
+export CHARWEAVE_DOMAIN=work.example.org
+docker compose -f compose.yaml -f compose.server.yaml up --build -d --wait
+docker compose -f compose.yaml -f compose.server.yaml exec api charweave admin create --username admin --email admin@example.org
+```
+
+Open the HTTPS address in your browser. It must present a trusted certificate for your hostname. Sign in and enroll a time-based authenticator before opening the administration screens. Save the one-time recovery codes offline. The certificate and MFA encryption key persist in named volumes.
+
+To recover the installation administrator from a trusted server terminal, run the following command. It replaces the password, clears the authenticator and recovery codes, and revokes existing sessions. The HTTPS profile requires enrollment again.
+
+```sh
+docker compose -f compose.yaml -f compose.server.yaml exec api charweave admin recover --username admin --reason "Lost administrator authenticator" --confirm
+```
+
+When upgrading the earlier build, keep the existing Compose project and its volumes. Stop the old gateway, API and worker before starting the upgraded services, using the same Compose files, hostname and port configuration for that installation. The migration preserves existing accounts, workspaces, projects and issues and marks existing accounts active. Server startup will stop if the MFA key differs from the one already associated with the database.
+
+## Manage users and access
+
+1. Go to **Administration → Accounts → New account**. Set a temporary password and choose whether to allow sign-in immediately. Accounts created without that option wait for activation.
+2. To activate or edit an account, select its name. The access panel shows the grants you can administer. Add the user under **Workspace members**, then choose a project role in that project’s **Access** dialog.
+3. Active users must change their temporary password before accessing work. A viewer can read their assigned projects. A contributor can work on issues, and a project administrator can manage the project’s grants.
+4. Deactivation blocks sign-in and revokes every session while retaining grant assignments and history. Reactivation requires a new sign-in and restores only the grants still assigned. Assign another active project administrator before deactivating a sole project administrator.
+5. Account actions include resetting a temporary password, revoking sessions, resetting a regular user’s authenticator, and archiving an inactive account. Review changes and reasons in the audit log.
+
 ## Included in this slice
 
 - Host CLI for first administrator enrollment, listing administrators and checking database readiness.
-- Local accounts with temporary passwords, opaque sessions, password rotation and sign-out. Account creation, workspace changes and project grants are audited.
+- Local account creation, editing, activation, deactivation, reactivation, password and MFA resets, session revocation, and archive. Account changes, workspace membership changes and project grants are audited.
+- Time-based authentication and single-use recovery codes, required for installation administrators on the HTTPS server profile.
 - Private workspaces and projects with explicit project-admin, contributor and viewer grants. Workspace membership is required for a project grant. Installation administrators see only projects to which they have been granted access.
 - Board and list views over the same issue records. Create and edit issues, move them by dragging or with the issue’s status control, filter or search the project, and load additional issues. Issue creation supports idempotency keys. Version checks reject conflicting edits.
 - Persistent PostgreSQL and credentials, separate migration and runtime database roles, a maintenance worker, and a same-origin Caddy gateway. Only the gateway exposes a host port.
 
-This is a loopback development build. The broader specification includes MFA, teams, custom permissions and workflows, attachments, sprint planning, production TLS, and backup and recovery tooling. The current workspace, project, member, account, and audit listings show the first 100 records. Issue lists support cursor pagination. The application license remains undecided.
+For release scope, see the [implementation status](docs/implementation-status.md). Account search returns up to 100 matches, and issue lists support cursor pagination. The application license remains undecided.
 
 ## Development checks
 

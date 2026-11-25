@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { admin, enrollTestAdmin, identifier } from "./fixture.mjs";
+import {
+  admin,
+  enrollTestAdmin,
+  identifier,
+  testPassword,
+} from "./fixture.mjs";
 
 test("signed-in users create and move issues across board and list views", async ({
   page,
@@ -145,4 +150,117 @@ test("signed-in users create and move issues across board and list views", async
     page.getByRole("heading", { name: "Sign in to CharWeave" }),
   ).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("an administrator can edit, activate, deactivate and reactivate an account", async ({
+  page,
+  browser,
+}) => {
+  enrollTestAdmin();
+  const suffix = identifier();
+  const username = `browser-user-${suffix}`;
+  const initial = testPassword();
+  const permanent = testPassword();
+  await page.goto("/");
+  await page.getByLabel("Username").fill(admin.username);
+  await page.getByLabel("Password", { exact: true }).fill(admin.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Administration" }).click();
+  await page.getByRole("button", { name: "New account" }).click();
+  await page.getByLabel("Display name").fill(`New User ${suffix}`);
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Email").fill(`${username}@example.test`);
+  await page.getByLabel("Temporary password", { exact: true }).fill(initial);
+  await page.getByRole("button", { name: "Create account" }).click();
+  const manage = page.getByRole("button", {
+    name: `Manage New User ${suffix}`,
+  });
+  await expect(
+    page.getByRole("row", {
+      name: new RegExp(`New User ${suffix}.*Awaiting activation`),
+    }),
+  ).toBeVisible();
+  await manage.click();
+  await page.getByRole("button", { name: "Edit account" }).click();
+  await page.getByLabel("Display name").fill(`Verified User ${suffix}`);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(
+    page.getByRole("heading", { name: `Verified User ${suffix}` }),
+  ).toBeVisible();
+
+  async function changeAccountState(action: string, reason: string) {
+    await page.getByRole("button", { name: action }).click();
+    await page.getByLabel("Reason").fill(reason);
+    await page.getByRole("button", { name: action }).click();
+  }
+  await changeAccountState("Activate account", "Onboarding approved");
+  await expect(
+    page.getByRole("dialog").getByText("Active", { exact: true }),
+  ).toBeVisible();
+
+  const readerContext = await browser.newContext();
+  try {
+    const reader = await readerContext.newPage();
+    await reader.goto(new URL("/", page.url()).href);
+    async function signIn(password: string) {
+      await reader.getByLabel("Username").fill(username);
+      await reader.getByLabel("Password", { exact: true }).fill(password);
+      await reader.getByRole("button", { name: "Sign in" }).click();
+    }
+    await signIn(initial);
+    await expect(
+      reader.getByRole("heading", { name: "Change your password" }),
+    ).toBeVisible();
+    await reader
+      .getByLabel("Temporary password", { exact: true })
+      .fill(initial);
+    await reader.getByLabel("New password", { exact: true }).fill(permanent);
+    await reader
+      .getByRole("button", { name: "Change password", exact: true })
+      .click();
+    await expect(
+      reader.getByRole("heading", { name: "No workspace access" }),
+    ).toBeVisible();
+    // Reopen the account to show the version updated by the first password change.
+    await page.getByRole("button", { name: "Close dialog" }).click();
+    await page
+      .getByRole("button", { name: `Manage Verified User ${suffix}` })
+      .click();
+    await expect(
+      page.getByRole("dialog").getByText("Active", { exact: true }),
+    ).toBeVisible();
+    await changeAccountState("Deactivate account", "Access review");
+    await expect(
+      page.getByRole("dialog").getByText("Deactivated", { exact: true }),
+    ).toBeVisible();
+    await reader.reload();
+    await expect(
+      reader.getByRole("heading", { name: "Sign in to CharWeave" }),
+    ).toBeVisible();
+    await signIn(permanent);
+    await expect(reader.getByRole("alert")).toContainText(
+      "username or password is invalid or expired",
+    );
+    await changeAccountState("Reactivate account", "Access review complete");
+    await expect(
+      page.getByRole("dialog").getByText("Active", { exact: true }),
+    ).toBeVisible();
+    await signIn(permanent);
+    await expect(
+      reader.getByRole("heading", { name: "No workspace access" }),
+    ).toBeVisible();
+    await expect(
+      reader.getByRole("button", { name: "Administration" }),
+    ).toHaveCount(0);
+  } finally {
+    await readerContext.close();
+  }
+
+  await page.getByRole("button", { name: "Close dialog" }).click();
+  await page.getByRole("button", { name: "Audit log" }).click();
+  await expect(
+    page
+      .getByRole("row", { name: /Account deactivated.*Access review/ })
+      .first(),
+  ).toBeVisible();
 });
