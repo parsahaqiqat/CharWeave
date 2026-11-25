@@ -1,9 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { one, rows, sql } from "@charweave/db";
 import type { Executor } from "@charweave/db";
 import type {
   CreateIssue,
+  BoardColumn,
+  BoardStatus,
   EditIssue,
   Issue,
   IssueQuery,
@@ -11,7 +13,7 @@ import type {
   Page,
   Project,
   ProjectRole,
-  Status,
+  StatusCategory,
   User,
   Workspace,
 } from "@charweave/contracts";
@@ -20,6 +22,16 @@ import { ApiError, conflict, forbidden, notFound } from "./http.js";
 import { Store } from "./store.js";
 
 const pageSize = 60;
+const defaultColumns = [
+  { id: "todo", name: "To do", category: "todo", position: 0 },
+  {
+    id: "in_progress",
+    name: "In progress",
+    category: "in_progress",
+    position: 1,
+  },
+  { id: "done", name: "Done", category: "done", position: 2 },
+] as const;
 const projectColumns = sql`p.id, p.workspace_id AS "workspaceId", p.name, p.key, p.description, m.role`;
 const issueColumns = sql`i.id, i.project_id AS "projectId", p.key || '-' || i.number AS key,
   i.number, i.title, i.description, i.status, i.priority, i.type, i.due_date::text AS "dueDate",
@@ -61,6 +73,23 @@ async function getIssue(db: Executor, issueId: string) {
   );
   if (!issue) throw notFound();
   return issue;
+}
+
+async function requireBoardColumn(
+  db: Executor,
+  projectId: string,
+  status: BoardStatus,
+) {
+  const column = await one(
+    db,
+    sql`SELECT id FROM board_columns WHERE project_id = ${projectId} AND id = ${status}`,
+  );
+  if (!column)
+    throw new ApiError(
+      "INVALID_STATUS",
+      "Choose a status from this project’s board.",
+      400,
+    );
 }
 
 async function lockWorkspace(
@@ -163,6 +192,86 @@ export class Work {
     return projectAccess(this.store.db, id, user);
   }
 
+  boardColumns(id: string, user: User) {
+    return this.withProject(id, user, false, (db) =>
+      rows<BoardColumn>(
+        db,
+        sql`SELECT id, name, category, position FROM board_columns
+        WHERE project_id = ${id} ORDER BY position, id`,
+      ),
+    );
+  }
+
+  addBoardColumn(
+    id: string,
+    scope: Scope,
+    name: string,
+    category: StatusCategory,
+  ) {
+    return this.withProject(id, scope.user, true, async (db, project) => {
+      if (project.role !== "admin") throw forbidden();
+      const current = await rows<{ position: number }>(
+        db,
+        sql`SELECT position FROM board_columns
+        WHERE project_id = ${id} ORDER BY position`,
+      );
+      if (current.length >= 30)
+        throw conflict("A project can have at most 30 board columns.");
+      const column = await one<BoardColumn>(
+        db,
+        sql`INSERT INTO board_columns
+        (project_id, id, name, category, position)
+        VALUES (${id}, ${randomUUID()}, ${name}, ${category}, ${current.length})
+        ON CONFLICT DO NOTHING RETURNING id, name, category, position`,
+      );
+      if (!column)
+        throw conflict("A board column with that name already exists.");
+      await audit(
+        db,
+        "board.column_create",
+        id,
+        scope.user.id,
+        scope.requestId,
+      );
+      return column;
+    });
+  }
+
+  renameBoardColumn(id: string, columnId: string, scope: Scope, name: string) {
+    return this.withProject(id, scope.user, true, async (db, project) => {
+      if (project.role !== "admin") throw forbidden();
+      let column: BoardColumn | undefined;
+      try {
+        column = await one<BoardColumn>(
+          db,
+          sql`UPDATE board_columns SET name = ${name}
+          WHERE project_id = ${id} AND id = ${columnId}
+          RETURNING id, name, category, position`,
+        );
+      } catch (error) {
+        const databaseError = error as {
+          code?: string;
+          cause?: { code?: string };
+        };
+        if (
+          databaseError.code === "23505" ||
+          databaseError.cause?.code === "23505"
+        )
+          throw conflict("A board column with that name already exists.");
+        throw error;
+      }
+      if (!column) throw notFound();
+      await audit(
+        db,
+        "board.column_rename",
+        id,
+        scope.user.id,
+        scope.requestId,
+      );
+      return column;
+    });
+  }
+
   createProject(
     id: string,
     scope: Scope,
@@ -187,6 +296,10 @@ export class Work {
       await db.execute(
         sql`INSERT INTO project_counters (project_id) VALUES (${project.id})`,
       );
+      for (const column of defaultColumns) {
+        await db.execute(sql`INSERT INTO board_columns (project_id, id, name, category, position)
+          VALUES (${project.id}, ${column.id}, ${column.name}, ${column.category}, ${column.position})`);
+      }
       await audit(
         db,
         "project.create",
@@ -334,6 +447,7 @@ export class Work {
 
   listIssues(id: string, user: User, query: IssueQuery) {
     return this.withProject<Page<Issue>>(id, user, false, async (db) => {
+      if (query.status) await requireBoardColumn(db, id, query.status);
       const { cursor, ...filters } = query;
       const signature = digest([id, filters]);
       const [num, token] = cursor
@@ -388,6 +502,7 @@ export class Work {
   createIssue(id: string, scope: Scope, input: CreateIssue, key: string) {
     return this.withProject(id, scope.user, true, async (db, project) => {
       if (!canEdit(project.role)) throw forbidden();
+      await requireBoardColumn(db, id, input.status);
       const requestDigest = digest(input);
       const requestKey = sql`user_id = ${scope.user.id} AND project_id = ${id} AND idempotency_key = ${key}`;
       await db.execute(
@@ -432,7 +547,7 @@ export class Work {
     id: string,
     scope: Scope,
     version: number,
-    change: EditIssue | { status: Status },
+    change: EditIssue | { status: BoardStatus },
   ) {
     const projectId = await issueProject(this.store.db, id);
     return this.withProject(
@@ -451,6 +566,7 @@ export class Work {
         }
         const fields = { ...current, ...change };
         const transition = "status" in change;
+        if (transition) await requireBoardColumn(db, projectId, fields.status);
         if (transition && current.status === fields.status) return current;
         await db.execute(sql`UPDATE issues SET title = ${fields.title}, description = ${fields.description},
         priority = ${fields.priority}, type = ${fields.type}, due_date = ${fields.dueDate}, status = ${fields.status},

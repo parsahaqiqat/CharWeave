@@ -15,6 +15,8 @@ Enter and confirm a unique password of at least 12 characters at the hidden prom
 
 The Compose gateway binds to loopback. Set `CHARWEAVE_PORT` in `.env` to change the port and keep using `http://localhost:<port>`. The source build downloads its pinned dependencies and base images. CharWeave uses the bundled Chartaab theme.
 
+The `db` service runs PostgreSQL inside Compose and stores its data in the `db_data` volume. The `gateway` service serves the built frontend and forwards API requests. Run `docker compose ps -a` to check their health. If port 8080 is already in use, copy `.env.example` to `.env`, change `CHARWEAVE_PORT` to a free port, and run `docker compose up --build -d --wait` again. Open the matching localhost address. For access from another computer, use the HTTPS server profile below.
+
 ## Run on a server
 
 Use Docker Compose 2.24.4 or later. Point your hostname at the server and allow inbound TCP ports 80 and 443 for Caddy’s public certificate validation and HTTPS traffic. Only the gateway publishes host ports.
@@ -49,7 +51,7 @@ When upgrading the earlier build, keep the existing Compose project and its volu
 - Local account creation, editing, activation, deactivation, reactivation, password and MFA resets, session revocation, and archive. Account changes, workspace membership changes and project grants are audited.
 - Time-based authentication and single-use recovery codes, required for installation administrators on the HTTPS server profile.
 - Private workspaces and projects with explicit project-admin, contributor and viewer grants. Workspace membership is required for a project grant. Installation administrators see only projects to which they have been granted access.
-- Board and list views over the same issue records. Create and edit issues, move them by dragging or with the issue’s status control, filter or search the project, and load additional issues. Issue creation supports idempotency keys. Version checks reject conflicting edits.
+- Board and list views over the same issue records. Project administrators can add and rename workflow columns such as Planning or Complete, while assigning each column a to-do, in-progress, or done category. Contributors can create and move issues through project columns; viewers can read them. Create and edit issues, move them by dragging or with the issue’s status control, filter or search the project, and load additional issues. Issue creation supports idempotency keys. Version checks reject conflicting edits.
 - Persistent PostgreSQL and credentials, separate migration and runtime database roles, a maintenance worker, and a same-origin Caddy gateway. Only the gateway exposes a host port.
 
 For release scope, see the [implementation status](docs/implementation-status.md). Account search returns up to 100 matches, and issue lists support cursor pagination. The application license remains undecided.

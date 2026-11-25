@@ -16,6 +16,7 @@ import type { User } from "@charweave/contracts";
 import {
   accountActionInput,
   accountQuery,
+  createBoardColumnInput,
   editAccountInput,
   resetAccountInput,
   createIssueInput,
@@ -27,6 +28,8 @@ import {
   passwordInput,
   projectInput,
   projectMemberInput,
+  renameBoardColumnInput,
+  statusId,
   transitionInput,
   userInput,
   uuid,
@@ -471,6 +474,54 @@ export class WorkController {
   async project(@Req() request: FastifyRequest, @Param("id") id: string) {
     return this.accounts.runAs(request, { write: false }, async ({ user }) => {
       return respond(request, await this.work.project(parse(uuid, id), user));
+    });
+  }
+
+  @Get("projects/:id/board/columns")
+  async boardColumns(@Req() request: FastifyRequest, @Param("id") id: string) {
+    return this.accounts.runAs(request, { write: false }, async ({ user }) =>
+      respond(request, await this.work.boardColumns(parse(uuid, id), user)),
+    );
+  }
+
+  @Post("projects/:id/board/columns")
+  async addBoardColumn(
+    @Req() request: FastifyRequest,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    return this.accounts.runAs(request, { write: true }, async ({ user }) => {
+      const { name, category } = parse(createBoardColumnInput, body);
+      return respond(
+        request,
+        await this.work.addBoardColumn(
+          parse(uuid, id),
+          { user, requestId: request.id },
+          name,
+          category,
+        ),
+      );
+    });
+  }
+
+  @Patch("projects/:id/board/columns/:columnId")
+  async renameBoardColumn(
+    @Req() request: FastifyRequest,
+    @Param("id") id: string,
+    @Param("columnId") columnId: string,
+    @Body() body: unknown,
+  ) {
+    return this.accounts.runAs(request, { write: true }, async ({ user }) => {
+      const { name } = parse(renameBoardColumnInput, body);
+      return respond(
+        request,
+        await this.work.renameBoardColumn(
+          parse(uuid, id),
+          parse(statusId, columnId),
+          { user, requestId: request.id },
+          name,
+        ),
+      );
     });
   }
 

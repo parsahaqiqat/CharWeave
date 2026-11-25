@@ -70,6 +70,20 @@ test("signed-in users create and move issues across board and list views", async
     .click();
   await expect(page.getByRole("heading", { name: project })).toBeVisible();
 
+  await page.getByRole("button", { name: "Add column" }).click();
+  await page.getByLabel("Column name").fill("Planning");
+  await page.getByLabel("Status category").selectOption("in_progress");
+  await page.getByRole("button", { name: "Add column" }).last().click();
+  await expect(
+    page.getByRole("region", { name: "Planning", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Rename Planning column" }).click();
+  await page.getByLabel("Column name").fill("Ready for review");
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(
+    page.getByRole("region", { name: "Ready for review", exact: true }),
+  ).toBeVisible();
+
   await page.getByRole("button", { name: "New issue", exact: true }).click();
   await page
     .getByLabel("Title", { exact: true })

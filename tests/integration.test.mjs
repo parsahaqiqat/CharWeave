@@ -98,6 +98,11 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
     201,
   );
   const projectUrl = `/projects/${project.id}`;
+  const columnsUrl = `${projectUrl}/board/columns`;
+  assert.deepEqual(
+    expectStatus(await owner.request(columnsUrl), 200).map(({ name }) => name),
+    ["To do", "In progress", "Done"],
+  );
 
   const originalLogin = expectStatus(
     await guest.request("/auth/login", {
@@ -124,6 +129,7 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
   );
   assert.deepEqual(expectStatus(await guest.request("/workspaces"), 200), []);
   expectStatus(await guest.request(projectUrl), 404);
+  expectStatus(await guest.request(columnsUrl), 404);
 
   const access = { username: member.username, role: "viewer" };
   expectStatus(
@@ -152,6 +158,46 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
     expectStatus(await guest.request(projectUrl), 200).role,
     "viewer",
   );
+  expectStatus(
+    await guest.request(columnsUrl, {
+      method: "POST",
+      body: { name: "Planning", category: "todo" },
+    }),
+    403,
+  );
+  const planning = expectStatus(
+    await owner.request(columnsUrl, {
+      method: "POST",
+      body: { name: "Planning", category: "in_progress" },
+    }),
+    201,
+  );
+  expectStatus(
+    await owner.request(columnsUrl, {
+      method: "POST",
+      body: { name: "planning", category: "todo" },
+    }),
+    409,
+  );
+  const renamed = expectStatus(
+    await owner.request(`${columnsUrl}/${planning.id}`, {
+      method: "PATCH",
+      body: { name: "Ready for review" },
+    }),
+    200,
+  );
+  assert.equal(renamed.id, planning.id);
+  expectStatus(
+    await owner.request(`${columnsUrl}/${planning.id}`, {
+      method: "PATCH",
+      body: { name: "Done" },
+    }),
+    409,
+  );
+  assert.deepEqual(
+    expectStatus(await guest.request(columnsUrl), 200).map(({ name }) => name),
+    ["To do", "In progress", "Done", "Ready for review"],
+  );
   expectStatus(await guest.request(`/projects/${hidden.id}/issues`), 404);
   expectStatus(await guest.request("/admin/audit"), 403);
 
@@ -160,7 +206,23 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
     description: "Preserve work across restarts",
     type: "bug",
     dueDate: "2026-11-28",
+    status: renamed.id,
   };
+  const foreignColumn = expectStatus(
+    await owner.request(`/projects/${hidden.id}/board/columns`, {
+      method: "POST",
+      body: { name: "Other project", category: "todo" },
+    }),
+    201,
+  );
+  expectStatus(
+    await owner.request(`${projectUrl}/issues`, {
+      method: "POST",
+      body: { ...body, status: foreignColumn.id },
+      headers: { "idempotency-key": randomUUID() },
+    }),
+    400,
+  );
   const headers = { "idempotency-key": randomUUID() };
   expectStatus(
     await owner.request(`${projectUrl}/issues`, { method: "POST", body }),
@@ -184,6 +246,7 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
   );
   assert.equal(created.key, `${project.key}-1`);
   assert.equal(created.dueDate, body.dueDate);
+  assert.equal(created.status, renamed.id);
   const repeated = expectStatus(
     await owner.request(`${projectUrl}/issues`, {
       method: "POST",
@@ -209,6 +272,13 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
   );
   assert.deepEqual(
     matching.items.map((issue) => issue.id),
+    [created.id],
+  );
+  assert.deepEqual(
+    expectStatus(
+      await guest.request(`${projectUrl}/issues?status=${renamed.id}`),
+      200,
+    ).items.map((issue) => issue.id),
     [created.id],
   );
   assert.deepEqual(

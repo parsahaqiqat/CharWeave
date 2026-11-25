@@ -23,6 +23,7 @@ import {
   GripVertical,
   ListFilter,
   ListTodo,
+  Pencil,
   Plus,
   SearchX,
   SquareCheck,
@@ -31,17 +32,18 @@ import {
   issueTypes,
   priorities,
   priorityLabels,
-  statuses,
   statusLabels,
   typeLabels,
 } from "@charweave/contracts";
 import type {
   Issue,
+  BoardColumn,
+  BoardStatus,
+  StatusCategory,
   Page,
   Priority,
   Project,
   Session,
-  Status,
 } from "@charweave/contracts";
 import { api, RequestError } from "./api";
 import type { Search } from "./navigation";
@@ -69,6 +71,16 @@ const priorityIcons = {
   low: ArrowDown,
 };
 const typeIcons = { task: SquareCheck, bug: Bug, story: ListTodo };
+const statusName = (value: BoardStatus, columns: BoardColumn[]) =>
+  columns.find((column) => column.id === value)?.name ??
+  statusLabels[value as keyof typeof statusLabels] ??
+  "Unknown status";
+const statusCategory = (
+  value: BoardStatus,
+  columns: BoardColumn[],
+): StatusCategory =>
+  columns.find((column) => column.id === value)?.category ??
+  (value in statusLabels ? (value as StatusCategory) : "todo");
 const printDate = (date: string) =>
   new Intl.DateTimeFormat(undefined, {
     month: "short",
@@ -77,12 +89,18 @@ const printDate = (date: string) =>
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 
-function StatusPill({ value }: { value: Status }) {
-  const Icon = statusIcons[value];
+function StatusPill({
+  value,
+  columns,
+}: {
+  value: BoardStatus;
+  columns: BoardColumn[];
+}) {
+  const Icon = statusIcons[statusCategory(value, columns)];
   return (
-    <span className={`status-pill ${value}`}>
+    <span className={`status-pill ${statusCategory(value, columns)}`}>
       <Icon aria-hidden="true" size={15} />
-      {statusLabels[value]}
+      {statusName(value, columns)}
     </span>
   );
 }
@@ -204,13 +222,15 @@ const issueFields = (form: FormData) => ({
 
 function NewIssue({
   project,
+  columns,
   status,
   session,
   onClose,
   onCreated,
 }: {
   project: Project;
-  status: Status;
+  columns: BoardColumn[];
+  status: BoardStatus;
   session: Session;
   onClose: () => void;
   onCreated: (issue: Issue) => void;
@@ -235,9 +255,9 @@ function NewIssue({
         <IssueFields />
         <Field label="Status">
           <select name="status" defaultValue={status}>
-            {statuses.map((value) => (
-              <option key={value} value={value}>
-                {statusLabels[value]}
+            {columns.map((column) => (
+              <option key={column.id} value={column.id}>
+                {column.name}
               </option>
             ))}
           </select>
@@ -247,10 +267,77 @@ function NewIssue({
   );
 }
 
+function BoardColumnEditor({
+  project,
+  session,
+  column,
+  onClose,
+  onSaved,
+}: {
+  project: Project;
+  session: Session;
+  column?: BoardColumn;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  return (
+    <Dialog
+      title={column ? "Rename column" : "Add board column"}
+      onClose={onClose}
+    >
+      <p className="dialog-intro">
+        {column
+          ? "Choose a new name for this stage."
+          : "Create a stage for work in this project."}
+      </p>
+      <AsyncForm
+        cancel={onClose}
+        submitLabel={column ? "Save name" : "Add column"}
+        onSubmit={async (form) => {
+          const name = field(form, "name");
+          await api<BoardColumn>(
+            column
+              ? `/projects/${project.id}/board/columns/${column.id}`
+              : `/projects/${project.id}/board/columns`,
+            {
+              method: column ? "PATCH" : "POST",
+              csrf: session.csrfToken,
+              body: column
+                ? { name }
+                : { name, category: field(form, "category") },
+            },
+          );
+          onSaved();
+        }}
+      >
+        <Field label="Column name">
+          <input
+            name="name"
+            required
+            maxLength={48}
+            defaultValue={column?.name}
+            placeholder="Planning"
+          />
+        </Field>
+        {!column && (
+          <Field label="Status category">
+            <select name="category" defaultValue="todo">
+              <option value="todo">To do</option>
+              <option value="in_progress">In progress</option>
+              <option value="done">Complete</option>
+            </select>
+          </Field>
+        )}
+      </AsyncForm>
+    </Dialog>
+  );
+}
+
 function IssueDetail({
   issueId,
   session,
   project,
+  columns,
   editable,
   onClose,
   onChange,
@@ -261,10 +348,11 @@ function IssueDetail({
   issueId: string;
   session: Session;
   project: Project;
+  columns: BoardColumn[];
   editable: boolean;
   onClose: () => void;
   onChange: (issue: Issue) => void;
-  onTransition: (issue: Issue, status: Status) => void;
+  onTransition: (issue: Issue, status: BoardStatus) => void;
   busy: boolean;
   moveError: unknown;
 }) {
@@ -335,15 +423,15 @@ function IssueDetail({
                     {editable ? (
                       <details className="status-menu">
                         <summary aria-label="Issue status">
-                          <StatusPill value={issue.status} />
+                          <StatusPill value={issue.status} columns={columns} />
                           <ChevronDown size={15} aria-hidden="true" />
                         </summary>
                         <div className="status-options">
-                          {statuses
-                            .filter((value) => value !== issue.status)
-                            .map((value) => (
+                          {columns
+                            .filter((column) => column.id !== issue.status)
+                            .map((column) => (
                               <button
-                                key={value}
+                                key={column.id}
                                 type="button"
                                 className="utility-link"
                                 disabled={busy}
@@ -354,16 +442,19 @@ function IssueDetail({
                                     menu.open = false;
                                     menu.querySelector("summary")?.focus();
                                   }
-                                  onTransition(issue, value);
+                                  onTransition(issue, column.id);
                                 }}
                               >
-                                <StatusPill value={value} />
+                                <StatusPill
+                                  value={column.id}
+                                  columns={columns}
+                                />
                               </button>
                             ))}
                         </div>
                       </details>
                     ) : (
-                      <StatusPill value={issue.status} />
+                      <StatusPill value={issue.status} columns={columns} />
                     )}
                   </dd>
                 </div>
@@ -410,12 +501,18 @@ export function Issues({
   session: Session;
   search: Search;
   update: (change: Partial<Search>) => void;
-  creating?: Status;
-  setCreating: (value?: Status) => void;
+  creating?: BoardStatus;
+  setCreating: (value?: BoardStatus) => void;
 }) {
   const [dragging, setDragging] = useState<Issue>();
-  const [dropAt, setDropAt] = useState<Status>();
+  const [dropAt, setDropAt] = useState<BoardStatus>();
+  const [columnEditor, setColumnEditor] = useState<BoardColumn | "new">();
   const client = useQueryClient();
+  const columnsQuery = useQuery({
+    queryKey: ["board-columns", session.user.id, project.id],
+    queryFn: () => api<BoardColumn[]>(`/projects/${project.id}/board/columns`),
+  });
+  const columns = columnsQuery.data ?? [];
   const filters = useMemo(
     () => ({
       q: search.q,
@@ -454,7 +551,7 @@ export function Issues({
     void client.invalidateQueries({ queryKey: issuePrefix });
   };
   const move = useMutation({
-    mutationFn: ({ issue, to }: { issue: Issue; to: Status }) =>
+    mutationFn: ({ issue, to }: { issue: Issue; to: BoardStatus }) =>
       api<Issue>(`/issues/${issue.id}/transition`, {
         method: "POST",
         csrf: session.csrfToken,
@@ -494,7 +591,7 @@ export function Issues({
     setDragging(undefined);
     setDropAt(undefined);
   }
-  function transition(issue: Issue, to: Status) {
+  function transition(issue: Issue, to: BoardStatus) {
     if (editable && !move.isPending && issue.status !== to)
       move.mutate({ issue, to });
   }
@@ -511,14 +608,14 @@ export function Issues({
               onChange={(event) =>
                 update({
                   status: (event.target.value || undefined) as
-                    Status | undefined,
+                    BoardStatus | undefined,
                 })
               }
             >
               <option value="">All statuses</option>
-              {statuses.map((value) => (
-                <option key={value} value={value}>
-                  {statusLabels[value]}
+              {columns.map((column) => (
+                <option key={column.id} value={column.id}>
+                  {column.name}
                 </option>
               ))}
             </select>
@@ -568,10 +665,24 @@ export function Issues({
             <option value="oldest">Oldest first</option>
           </select>
         </label>
+        {project.role === "admin" && (
+          <button
+            className="button secondary"
+            onClick={() => setColumnEditor("new")}
+          >
+            <Plus size={16} aria-hidden="true" /> Add column
+          </button>
+        )}
       </div>
       <div className="content-area">
         {!search.issue && <ErrorNote error={move.error} />}
-        {query.isPending ? (
+        {columnsQuery.isPending ? (
+          <p role="status" className="loading">
+            Loading board columns…
+          </p>
+        ) : columnsQuery.isError ? (
+          <ErrorNote error={columnsQuery.error} />
+        ) : query.isPending ? (
           <p role="status" className="loading">
             Loading issues…
           </p>
@@ -625,7 +736,7 @@ export function Issues({
                     </button>
                   </DataCell>
                   <DataCell label="Status">
-                    <StatusPill value={item.status} />
+                    <StatusPill value={item.status} columns={columns} />
                   </DataCell>
                   <DataCell label="Priority">
                     <PriorityLabel value={item.priority} />
@@ -639,26 +750,28 @@ export function Issues({
           </DataTable>
         ) : (
           <div className="board" aria-label="Issue board">
-            {statuses
-              .filter((status) => !search.status || status === search.status)
+            {columns
+              .filter((status) => !search.status || status.id === search.status)
               .map((status) => {
-                const column = items.filter((item) => item.status === status);
-                const Icon = statusIcons[status];
+                const column = items.filter(
+                  (item) => item.status === status.id,
+                );
+                const Icon = statusIcons[status.category];
                 return (
                   <section
-                    key={status}
-                    aria-label={statusLabels[status]}
-                    className={`board-column ${status} ${dropAt === status ? "drop-target" : ""}`}
+                    key={status.id}
+                    aria-label={status.name}
+                    className={`board-column ${status.category} ${dropAt === status.id ? "drop-target" : ""}`}
                     onDragOver={(event) => {
                       if (
                         dragging &&
-                        dragging.status !== status &&
+                        dragging.status !== status.id &&
                         !search.status &&
                         !move.isPending
                       ) {
                         event.preventDefault();
                         event.dataTransfer.dropEffect = "move";
-                        setDropAt(status);
+                        setDropAt(status.id);
                       }
                     }}
                     onDragLeave={(event) => {
@@ -671,13 +784,22 @@ export function Issues({
                     }}
                     onDrop={(event) => {
                       event.preventDefault();
-                      if (dragging) transition(dragging, status);
+                      if (dragging) transition(dragging, status.id);
                       finishDrag();
                     }}
                   >
                     <header className="column-header">
                       <Icon size={18} aria-hidden="true" />
-                      <h2>{statusLabels[status]}</h2>
+                      <h2>{status.name}</h2>
+                      {project.role === "admin" && (
+                        <button
+                          className="icon-button"
+                          aria-label={`Rename ${status.name} column`}
+                          onClick={() => setColumnEditor(status)}
+                        >
+                          <Pencil size={15} aria-hidden="true" />
+                        </button>
+                      )}
                       <span
                         className="column-count"
                         aria-label={`${column.length} loaded issues`}
@@ -687,8 +809,8 @@ export function Issues({
                       {editable && (
                         <button
                           className="icon-button"
-                          aria-label={`Add issue to ${statusLabels[status]}`}
-                          onClick={() => setCreating(status)}
+                          aria-label={`Add issue to ${status.name}`}
+                          onClick={() => setCreating(status.id)}
                         >
                           <Plus size={17} />
                         </button>
@@ -746,13 +868,14 @@ export function Issues({
         )}
         {move.isSuccess && (
           <p className="sr-only" role="status">
-            {move.data.key} moved to {statusLabels[move.data.status]}.
+            {move.data.key} moved to {statusName(move.data.status, columns)}.
           </p>
         )}
       </div>
       {creating && editable && !accessDenied && (
         <NewIssue
           project={project}
+          columns={columns}
           session={session}
           status={creating}
           onClose={() => setCreating()}
@@ -769,6 +892,7 @@ export function Issues({
           issueId={search.issue}
           session={session}
           project={project}
+          columns={columns}
           editable={editable}
           onClose={() => {
             move.reset();
@@ -778,6 +902,20 @@ export function Issues({
           onTransition={transition}
           busy={move.isPending}
           moveError={move.error}
+        />
+      )}
+      {columnEditor && project.role === "admin" && (
+        <BoardColumnEditor
+          project={project}
+          session={session}
+          column={columnEditor === "new" ? undefined : columnEditor}
+          onClose={() => setColumnEditor(undefined)}
+          onSaved={() => {
+            void client.invalidateQueries({
+              queryKey: ["board-columns", session.user.id, project.id],
+            });
+            setColumnEditor(undefined);
+          }}
         />
       )}
     </>

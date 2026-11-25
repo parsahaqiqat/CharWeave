@@ -22,6 +22,8 @@ const slug = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .max(48);
 export const status = z.enum(["todo", "in_progress", "done"]);
+export const statusId = z.union([status, z.uuid()]);
+export const statusCategory = z.enum(["todo", "in_progress", "done"]);
 export const priority = z.enum(["urgent", "high", "normal", "low"]);
 export const issueType = z.enum(["task", "bug", "story"]);
 export const projectRole = z.enum(["admin", "contributor", "viewer"]);
@@ -106,6 +108,23 @@ export const projectMemberInput = z.strictObject({
   username,
   role: projectRole,
 });
+export const createBoardColumnInput = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(48)
+    .refine((value) => !value.includes("\0")),
+  category: statusCategory.default("todo"),
+});
+export const renameBoardColumnInput = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(48)
+    .refine((value) => !value.includes("\0")),
+});
 const issueFields = {
   title,
   description: z.string().trim().max(12000),
@@ -122,16 +141,16 @@ export const createIssueInput = z.strictObject({
   priority: priority.default("normal"),
   type: issueType.default("task"),
   dueDate: issueFields.dueDate.default(null),
-  status: status.default("todo"),
+  status: statusId.default("todo"),
 });
 export const editIssueInput = z
   .strictObject(issueFields)
   .partial()
   .refine((value) => Object.keys(value).length > 0);
-export const transitionInput = z.strictObject({ status });
+export const transitionInput = z.strictObject({ status: statusId });
 export const issueQuery = z.strictObject({
   q: z.string().trim().max(120).default(""),
-  status: status.optional(),
+  status: statusId.optional(),
   priority: priority.optional(),
   sort: issueOrder.default("newest"),
   cursor: z
@@ -164,6 +183,14 @@ export const typeLabels = {
 } satisfies Record<IssueType, string>;
 
 export type Status = z.infer<typeof status>;
+export type BoardStatus = z.infer<typeof statusId>;
+export type StatusCategory = z.infer<typeof statusCategory>;
+export type BoardColumn = {
+  id: BoardStatus;
+  name: string;
+  category: StatusCategory;
+  position: number;
+};
 export type Priority = z.infer<typeof priority>;
 export type IssueType = z.infer<typeof issueType>;
 export type ProjectRole = z.infer<typeof projectRole>;
@@ -203,7 +230,7 @@ export type Issue = {
   number: number;
   title: string;
   description: string;
-  status: Status;
+  status: BoardStatus;
   priority: Priority;
   type: IssueType;
   dueDate: string | null;

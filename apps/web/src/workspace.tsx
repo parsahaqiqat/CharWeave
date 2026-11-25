@@ -23,7 +23,7 @@ import type {
   MfaConfirmation,
   Project,
   Session,
-  Status,
+  BoardStatus,
   Workspace,
 } from "@charweave/contracts";
 import { Administration, Members } from "./administration";
@@ -64,7 +64,7 @@ function WorkspaceShell({
     | "password"
     | "mfa"
   >();
-  const [creatingIssue, setCreatingIssue] = useState<Status>();
+  const [creatingIssue, setCreatingIssue] = useState<BoardStatus>();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutError, setLogoutError] = useState<unknown>(null);
   const searchInput = useRef<HTMLInputElement>(null);

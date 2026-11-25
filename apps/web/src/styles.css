@@ -848,7 +848,7 @@ a {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   align-items: start;
   gap: var(--space-4);
 }
@@ -876,6 +876,9 @@ a {
   border-block-end: 1px solid var(--cw-border);
 }
 .column-header h2 {
+  min-inline-size: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
   font-size: var(--cw-text-xs);
   font-weight: 680;
 }
