@@ -1,4 +1,10 @@
-import { ArrowRight, CheckCircle2, LockKeyhole, PanelTop } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  LockKeyhole,
+  PanelTop,
+  Terminal,
+} from "lucide-react";
 import type { Session } from "@charweave/contracts";
 import { api } from "./api";
 import { AsyncForm, Brand, Field, field, PasswordField } from "./ui";
@@ -7,10 +13,16 @@ export function Login({
   session,
   onSession,
   onLogout,
+  setupRequired,
+  checkingSetup,
+  onCheckSetup,
 }: {
   session?: Session;
   onSession: (value: Session) => void;
   onLogout: () => void;
+  setupRequired?: boolean;
+  checkingSetup: boolean;
+  onCheckSetup: () => void;
 }) {
   const changing = Boolean(session?.user.mustChangePassword);
   return (
@@ -19,69 +31,100 @@ export function Login({
         <Brand />
         <div className="auth-content">
           <div className="auth-icon">
-            <LockKeyhole size={23} aria-hidden="true" />
+            {setupRequired ? (
+              <Terminal size={23} aria-hidden="true" />
+            ) : (
+              <LockKeyhole size={23} aria-hidden="true" />
+            )}
           </div>
-          <h1>{changing ? "Change your password" : "Sign in to CharWeave"}</h1>
-          <p>
-            {changing
-              ? "Choose a new password to activate your account."
-              : "Use the account provided by your administrator."}
-          </p>
-          <AsyncForm
-            submitLabel={changing ? "Change password" : "Sign in"}
-            onSubmit={async (form) => {
-              const currentPassword = field(form, "current-password");
-              const updated = changing
-                ? await api<Session>("/auth/password/change", {
-                    method: "POST",
-                    csrf: session?.csrfToken,
-                    body: {
-                      currentPassword,
-                      newPassword: field(form, "new-password"),
-                    },
-                  })
-                : await api<Session>("/auth/login", {
-                    method: "POST",
-                    body: {
-                      username: field(form, "username"),
-                      password: currentPassword,
-                    },
-                  });
-              onSession(updated);
-            }}
-          >
-            {!changing && (
-              <Field label="Username">
-                <input
-                  name="username"
-                  placeholder="e.g. alex"
-                  autoComplete="username"
-                  minLength={3}
-                  maxLength={32}
-                  required
+          {setupRequired ? (
+            <div className="auth-setup">
+              <h1>Create the first administrator</h1>
+              <p>
+                Run this command from the CharWeave checkout and choose a
+                password at the hidden prompt.
+              </p>
+              <pre>
+                <code>
+                  docker compose exec api charweave admin create --username
+                  admin --email admin@example.org
+                </code>
+              </pre>
+              <button
+                className="button primary"
+                disabled={checkingSetup}
+                onClick={onCheckSetup}
+              >
+                {checkingSetup ? "Checking…" : "Check setup"}
+              </button>
+            </div>
+          ) : (
+            <>
+              <h1>
+                {changing ? "Change your password" : "Sign in to CharWeave"}
+              </h1>
+              <p>
+                {changing
+                  ? "Choose a new password to activate your account."
+                  : "Use the account provided by your administrator."}
+              </p>
+              <AsyncForm
+                submitLabel={changing ? "Change password" : "Sign in"}
+                onSubmit={async (form) => {
+                  const currentPassword = field(form, "current-password");
+                  const updated = changing
+                    ? await api<Session>("/auth/password/change", {
+                        method: "POST",
+                        csrf: session?.csrfToken,
+                        body: {
+                          currentPassword,
+                          newPassword: field(form, "new-password"),
+                        },
+                      })
+                    : await api<Session>("/auth/login", {
+                        method: "POST",
+                        body: {
+                          username: field(form, "username"),
+                          password: currentPassword,
+                        },
+                      });
+                  onSession(updated);
+                }}
+              >
+                {!changing && (
+                  <Field label="Username">
+                    <input
+                      name="username"
+                      placeholder="e.g. alex"
+                      autoComplete="username"
+                      minLength={3}
+                      maxLength={32}
+                      required
+                    />
+                  </Field>
+                )}
+                <PasswordField
+                  label={changing ? "Temporary password" : "Password"}
+                  autoComplete="current-password"
                 />
-              </Field>
-            )}
-            <PasswordField
-              label={changing ? "Temporary password" : "Password"}
-              autoComplete="current-password"
-            />
-            {changing && (
-              <PasswordField
-                label="New password"
-                autoComplete="new-password"
-                isNew
-              />
-            )}
-          </AsyncForm>
-          {changing && (
-            <button
-              type="button"
-              className="button text-button signout-link"
-              onClick={onLogout}
-            >
-              Sign out
-            </button>
+                {changing && (
+                  <PasswordField
+                    label="New password"
+                    autoComplete="new-password"
+                    isNew
+                  />
+                )}
+              </AsyncForm>
+              {changing && (
+                <button
+                  type="button"
+                  className="button text-button signout-link"
+                  onClick={onLogout}
+                >
+                  Sign out
+                </button>
+              )}
+            </>
           )}
         </div>
         <footer>CharWeave by Chartaab</footer>

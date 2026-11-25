@@ -5,7 +5,6 @@ import { admin, enrollTestAdmin, identifier } from "./fixture.mjs";
 test("signed-in users create and move issues across board and list views", async ({
   page,
 }) => {
-  enrollTestAdmin();
   const uid = identifier();
   const workspace = `Engineering ${uid}`;
   const project = `Product foundation ${uid}`;
@@ -21,9 +20,22 @@ test("signed-in users create and move issues across board and list views", async
   });
 
   await page.goto("/");
+  const setup = await page.request.get("/api/v1/auth/setup");
+  expect(setup.ok()).toBeTruthy();
+  const { required } = (await setup.json()).data;
+  if (required) {
+    await expect(
+      page.getByRole("heading", { name: "Create the first administrator" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Check setup" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(0);
+  }
+  enrollTestAdmin();
   await expect(
     page.getByRole("heading", { name: "Sign in to CharWeave" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 12000 });
   const loginA11y = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();

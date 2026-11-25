@@ -114,6 +114,14 @@ export class Accounts {
 
   constructor(private readonly store: Store) {}
 
+  async setupStatus() {
+    const admin = await one(
+      this.store.db,
+      sql`SELECT id FROM users WHERE is_admin LIMIT 1`,
+    );
+    return { required: !admin };
+  }
+
   private async verifyPassword(key: string, plain: string, encoded?: string) {
     const now = Date.now();
     const limit = this.attempts.get(key);

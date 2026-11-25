@@ -251,8 +251,20 @@ a {
   margin: var(--space-4) 0 var(--space-2);
 }
 .auth-content > p,
+.auth-setup > p,
 .auth-form-side footer {
   color: var(--cw-text-muted);
+}
+.auth-setup pre {
+  margin-block: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--cw-border);
+  border-radius: var(--cw-radius-sm);
+  background: var(--cw-surface-raised);
+  font-family: var(--cw-font-mono);
+  font-size: var(--cw-text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .auth-content form {
   margin-block-start: var(--space-8);

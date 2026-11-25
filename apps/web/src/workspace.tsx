@@ -583,11 +583,18 @@ export function App() {
         throw error;
       }),
   });
+  const setup = useQuery({
+    queryKey: ["setup"],
+    queryFn: () => api<{ required: boolean }>("/auth/setup"),
+    enabled: session.data === null,
+    refetchInterval: (query) => (query.state.data?.required ? 5000 : false),
+  });
   const signedIn = (value: Session) => client.setQueryData(sessionKey, value);
   useEffect(() => {
     if (session.data === null) {
       client.removeQueries({
-        predicate: (query) => query.queryKey[0] !== sessionKey[0],
+        predicate: (query) =>
+          query.queryKey[0] !== sessionKey[0] && query.queryKey[0] !== "setup",
       });
     }
   }, [client, session.data]);
@@ -604,21 +611,23 @@ export function App() {
     client.setQueryData(sessionKey, null);
     void navigate({ search: {}, replace: true });
   }
-  if (session.isPending)
+  if (session.isPending || (session.data === null && setup.isPending))
     return (
       <main className="bootstrap-screen">
         <Brand />
         <p role="status">Loading CharWeave…</p>
       </main>
     );
-  if (session.isError)
+  if (session.isError || (session.data === null && setup.isError))
     return (
       <main className="bootstrap-screen">
         <Brand />
-        <ErrorNote error={session.error} />
+        <ErrorNote error={session.error ?? setup.error} />
         <button
           className="button secondary"
-          onClick={() => void session.refetch()}
+          onClick={() =>
+            void (session.isError ? session.refetch() : setup.refetch())
+          }
         >
           Try again
         </button>
@@ -631,6 +640,9 @@ export function App() {
         session={session.data ?? undefined}
         onSession={signedIn}
         onLogout={() => void logout().catch(() => session.refetch())}
+        setupRequired={session.data === null && setup.data?.required}
+        onCheckSetup={() => void setup.refetch()}
+        checkingSetup={setup.isFetching}
       />
     );
   }

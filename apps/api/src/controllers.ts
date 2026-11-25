@@ -74,6 +74,11 @@ export class HealthController {
 export class AuthController {
   constructor(private readonly accounts: Accounts) {}
 
+  @Get("setup")
+  async setup(@Req() request: FastifyRequest) {
+    return respond(request, await this.accounts.setupStatus());
+  }
+
   @Post("login")
   @HttpCode(200)
   async login(

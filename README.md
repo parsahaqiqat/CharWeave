@@ -47,8 +47,8 @@ export CW_TEST_COMPOSE_PROJECT=charweave-test
 export CW_TEST_ADMIN_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url"))')"
 docker compose -p "$CW_TEST_COMPOSE_PROJECT" up --build -d --wait
 pnpm exec playwright install chromium
-pnpm test:integration
 pnpm test:e2e
+pnpm test:integration
 docker compose -p "$CW_TEST_COMPOSE_PROJECT" down --volumes
 unset CW_TEST_ADMIN_PASSWORD
 ```

@@ -27,6 +27,9 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
 
   expectStatus(await anon.request("/health/ready"), 200);
   expectStatus(await anon.request("/auth/me"), 401);
+  assert.deepEqual(expectStatus(await anon.request("/auth/setup"), 200), {
+    required: false,
+  });
   expectStatus(
     await anon.request("/auth/login", {
       method: "POST",

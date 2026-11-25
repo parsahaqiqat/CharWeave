@@ -37,8 +37,8 @@ jobs:
           pnpm exec playwright install --with-deps chromium
           export CW_TEST_ADMIN_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url"))')"
           docker compose -p "$CW_TEST_COMPOSE_PROJECT" up --build -d --wait
-          pnpm test:integration
           pnpm test:e2e
+          pnpm test:integration
       - name: Show service state
         if: failure()
         run: docker compose -p "$CW_TEST_COMPOSE_PROJECT" ps -a
