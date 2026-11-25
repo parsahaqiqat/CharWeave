@@ -1,25 +1,51 @@
 # CharWeave
 
-CharWeave is Chartaab’s self-hosted workspace for organizing projects and tracking issues. This implementation runs with Docker Compose, supports an HTTPS server profile, and uses Chartaab’s bundled design tokens.
+CharWeave is Chartaab’s self-hosted workspace for tracking project work. Give each project a private board, define stages such as Planning and Review, and move issues from To do to Done. Board and list views show the same issues. Your installation keeps its accounts and data in PostgreSQL on the host you manage.
 
-## Run locally
+![CharWeave board with sample work in Planning, In progress, and Done](docs/images/board.png)
 
-From the repository checkout, with Docker Engine or Docker Desktop and Compose installed:
+CharWeave is in active development. The current build supports private projects, issue tracking, local user administration, and single-host deployment. Teams, attachments, sprints, custom roles, and other features are still planned. See the [implementation status](docs/implementation-status.md) before choosing it for company use.
+
+## Get started locally
+
+You need Git, Docker Engine or Docker Desktop, and Docker Compose 2.24.4 or later. The host needs internet access to build the images from pinned base images and packages.
 
 ```sh
+git clone https://github.com/parsahaqiqat/CharWeave.git
+cd CharWeave
 docker compose up --build -d --wait
 docker compose exec api charweave admin create --username admin --email admin@example.org
 ```
 
-Enter and confirm a unique password of at least 12 characters at the hidden prompts. Open [CharWeave](http://localhost:8080) and sign in. Create a workspace, then create its first project and issue. Choose **Administration** to create local users. Add those users under **Workspace members**, then grant access from the project’s **Access** dialog.
+The repository is private, so use a GitHub account with access when cloning. Replace the example email with the administrator’s email. At the hidden prompts, enter and confirm a unique password of at least 12 characters. Then open [http://localhost:8080](http://localhost:8080) and sign in.
 
-The Compose gateway binds to loopback. Set `CHARWEAVE_PORT` in `.env` to change the port and keep using `http://localhost:<port>`. The source build downloads its pinned dependencies and base images. CharWeave uses the bundled Chartaab theme.
+If port 8080 is occupied, set `CHARWEAVE_PORT=18090` in a local `.env` file or choose another free port. Run Compose again and open the matching `http://localhost:<port>` address. The local profile binds to loopback. Use the HTTPS profile below to give other people access.
 
-The `db` service runs PostgreSQL inside Compose and stores its data in the `db_data` volume. The `gateway` service serves the built frontend and forwards API requests. Run `docker compose ps -a` to check their health. If port 8080 is already in use, copy `.env.example` to `.env`, change `CHARWEAVE_PORT` to a free port, and run `docker compose up --build -d --wait` again. Open the matching localhost address. For access from another computer, use the HTTPS server profile below.
+## Your first project
 
-## Run on a server
+1. Choose **New workspace**. Give the workspace a name and a slug.
+2. Choose **Create project** and set a project name and key. A key such as `OPS` makes issue IDs easy to share, for example `OPS-1`.
+3. In **Board**, use **Add column** to create a stage such as Planning or Review, or use the pencil next to a column to rename it. Choose a status category when adding a column.
+4. Choose **New issue** to record work. Set the issue type, priority, due date, and status as needed. Drag a card to another stage or open it and use its status control.
+5. Switch to **List** for a table view. Use search, status and priority filters, and sorting to find issues in the current project.
 
-Use Docker Compose 2.24.4 or later. Point your hostname at the server and allow inbound TCP ports 80 and 443 for Caddy’s public certificate validation and HTTPS traffic. Only the gateway publishes host ports.
+### Add people and grant access
+
+In **Administration → Accounts → New account**, create a local account and set a temporary password. Enable sign-in immediately or activate the account later from its account page. The user must change the temporary password before accessing work.
+
+Add the person through **Workspace members**, then open the project’s **Access** dialog and grant one of these roles:
+
+| Project role  | What the person can do                                                       |
+| ------------- | ---------------------------------------------------------------------------- |
+| Viewer        | Read the project, its issues, and its board and list.                        |
+| Contributor   | Read the project and create, edit, and move issues.                          |
+| Administrator | Do contributor work, manage project access, and add or rename board columns. |
+
+Each project requires its own grant. Installation administrators see a project when they have a project grant. Deactivating an account blocks sign-in and revokes its sessions. Reactivation restores the grants still assigned to the account. Assign another active project administrator before deactivating the sole administrator of a project. Account and access changes are recorded in the administration audit log.
+
+## Deploy on a server
+
+Point a DNS hostname at the host and allow inbound TCP ports 80 and 443 for Caddy’s certificate validation and HTTPS traffic. From the repository checkout on the server:
 
 ```sh
 export CHARWEAVE_DOMAIN=work.example.org
@@ -27,40 +53,40 @@ docker compose -f compose.yaml -f compose.server.yaml up --build -d --wait
 docker compose -f compose.yaml -f compose.server.yaml exec api charweave admin create --username admin --email admin@example.org
 ```
 
-Open the HTTPS address in your browser. It must present a trusted certificate for your hostname. Sign in and enroll a time-based authenticator before opening the administration screens. Save the one-time recovery codes offline. The certificate and MFA encryption key persist in named volumes.
+Replace the example hostname and email. Open the HTTPS address for your hostname. Before accessing the workspace or administration screens, installation administrators must enroll a time-based authenticator. Save the one-time recovery codes offline.
 
-To recover the installation administrator from a trusted server terminal, run the following command. It replaces the password, clears the authenticator and recovery codes, and revokes existing sessions. The HTTPS profile requires enrollment again.
+Only the gateway publishes host ports. PostgreSQL runs inside Compose on a private Docker network. Keep the original project name, configuration, and named volumes across restarts and upgrades.
 
-```sh
-docker compose -f compose.yaml -f compose.server.yaml exec api charweave admin recover --username admin --reason "Lost administrator authenticator" --confirm
+### Operate and troubleshoot
+
+Use the same Compose files and environment as your installation. For server commands, include `-f compose.yaml -f compose.server.yaml`.
+
+| Situation                              | Where to look                                                                                                                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The browser cannot reach CharWeave     | Check the URL and port. Run `docker compose ps -a` and inspect the gateway logs.                                                                                                              |
+| Services fail on startup               | Run `docker compose logs --tail=100 bootstrap db migrate api worker gateway`. Bootstrap and migration normally exit after a successful run.                                                   |
+| Check the database from the host       | Run `docker compose exec api charweave doctor`. It checks the application’s database connection and migration version.                                                                        |
+| Recover the installation administrator | Run `docker compose exec api charweave admin recover --username admin --reason "Lost authenticator" --confirm`. Recovery resets the password and authenticator and revokes existing sessions. |
+| Stop the stack                         | Use `docker compose down` to keep data and credentials. The `--volumes` flag deletes them.                                                                                                    |
+
+[Back up PostgreSQL and its credentials](docs/recovery.md) before upgrading. Stop the gateway, API, and worker, check out the target revision, and run the corresponding `docker compose up --build -d --wait` command. Compose runs the database migrations before bringing the application back up. Keep backups in restricted encrypted storage and test restoration in a separate Compose project.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Browser --> Gateway["Caddy gateway and React frontend"]
+    Gateway -->|"/api/v1"| API["NestJS / Fastify API"]
+    API --> DB[("PostgreSQL")]
+    Migrations["Migration job"] --> DB
+    Worker["Maintenance worker"] --> DB
 ```
 
-When upgrading the earlier build, keep the existing Compose project and its volumes. Stop the old gateway, API and worker before starting the upgraded services, using the same Compose files, hostname and port configuration for that installation. The migration preserves existing accounts, workspaces, projects and issues and marks existing accounts active. Server startup will stop if the MFA key differs from the one already associated with the database.
+Caddy serves the built frontend and forwards requests to the API on the same origin. The API checks workspace and project grants before reading or changing records. The migration job owns schema changes, and the maintenance worker removes expired sessions and request records. PostgreSQL data and installation credentials persist in named volumes.
 
-Before an upgrade, make a [backup of the database and its credentials](docs/recovery.md). The recovery guide explains how to restore to a separate Compose project and verify the recovered installation.
+## Develop and verify
 
-## Manage users and access
-
-1. Go to **Administration → Accounts → New account**. Set a temporary password and choose whether to allow sign-in immediately. Accounts created without that option wait for activation.
-2. To activate or edit an account, select its name. The access panel shows the grants you can administer. Add the user under **Workspace members**, then choose a project role in that project’s **Access** dialog.
-3. Active users must change their temporary password before accessing work. A viewer can read their assigned projects. A contributor can work on issues, and a project administrator can manage the project’s grants.
-4. Deactivation blocks sign-in and revokes every session while retaining grant assignments and history. Reactivation requires a new sign-in and restores only the grants still assigned. Assign another active project administrator before deactivating a sole project administrator.
-5. Account actions include resetting a temporary password, revoking sessions, resetting a regular user’s authenticator, and archiving an inactive account. Review changes and reasons in the audit log.
-
-## Included in this slice
-
-- Host CLI for first administrator enrollment, listing administrators and checking database readiness.
-- Local account creation, editing, activation, deactivation, reactivation, password and MFA resets, session revocation, and archive. Account changes, workspace membership changes and project grants are audited.
-- Time-based authentication and single-use recovery codes, required for installation administrators on the HTTPS server profile.
-- Private workspaces and projects with explicit project-admin, contributor and viewer grants. Workspace membership is required for a project grant. Installation administrators see only projects to which they have been granted access.
-- Board and list views over the same issue records. Project administrators can add and rename workflow columns such as Planning or Complete, while assigning each column a to-do, in-progress, or done category. Contributors can create and move issues through project columns; viewers can read them. Create and edit issues, move them by dragging or with the issue’s status control, filter or search the project, and load additional issues. Issue creation supports idempotency keys. Version checks reject conflicting edits.
-- Persistent PostgreSQL and credentials, separate migration and runtime database roles, a maintenance worker, and a same-origin Caddy gateway. Only the gateway exposes a host port.
-
-For release scope, see the [implementation status](docs/implementation-status.md). Account search returns up to 100 matches, and issue lists support cursor pagination. The application license remains undecided.
-
-## Development checks
-
-Use Node.js 24 and pnpm 11.25.0 for source checks.
+Use Node.js 24.22.3 or a newer 24.x release, and pnpm 11.25.0.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -71,35 +97,36 @@ pnpm design:validate
 pnpm build
 ```
 
-Run the integration and browser checks against a disposable stack.
+Run the browser, API, and recovery suites on a disposable Docker Compose project:
 
 ```sh
 export CHARWEAVE_PORT=18089
 export CW_TEST_ORIGIN=http://localhost:18089
 export CW_TEST_COMPOSE_PROJECT=charweave-test
 export CW_TEST_ADMIN_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url"))')"
+
 docker compose -p "$CW_TEST_COMPOSE_PROJECT" up --build -d --wait
 pnpm exec playwright install chromium
 pnpm test:e2e
 pnpm test:integration
+pnpm test:recovery
 docker compose -p "$CW_TEST_COMPOSE_PROJECT" down --volumes
 unset CW_TEST_ADMIN_PASSWORD
 ```
 
-Set `CW_TEST_BROWSER_CHANNEL=chrome` to use an installed Google Chrome. The cleanup command applies to the disposable project above and deletes its test data.
+Set `CW_TEST_BROWSER_CHANNEL=chrome` to use an installed Google Chrome. The recovery test uses port 18092 for its temporary restore by default. Override it with `CW_TEST_RECOVERY_PORT` if needed. The cleanup command deletes the disposable stack’s volumes. The [verification workflow](.github/workflows/verify.yml) also shows how to run the HTTPS and MFA checks with Caddy’s local CA.
 
-## Repository guide
+| Directory                                | Contents                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| [apps/web](apps/web)                     | React frontend and Chartaab theme integration                             |
+| [apps/api](apps/api)                     | API, authorization, administrator CLI, and maintenance worker             |
+| [packages/contracts](packages/contracts) | Shared request validation and response types                              |
+| [packages/db](packages/db)               | PostgreSQL access and versioned migrations                                |
+| [infra](infra)                           | Container builds, credential bootstrap, recovery, and Caddy configuration |
+| [tests](tests)                           | Unit, integration, recovery, browser, and design checks                   |
 
-| Location                                 | Responsibility                                                               |
-| ---------------------------------------- | ---------------------------------------------------------------------------- |
-| [apps/api](apps/api)                     | NestJS/Fastify API, account and project policy, host CLI, maintenance worker |
-| [apps/web](apps/web)                     | React, TanStack Router and Query, Chartaab-themed browser UI                 |
-| [packages/contracts](packages/contracts) | Shared request validation and response types                                 |
-| [packages/db](packages/db)               | PostgreSQL access and checksummed SQL migrations                             |
-| [packages/ui/tokens](packages/ui/tokens) | Versioned Chartaab CSS snapshot, font files and font licenses                |
-| [infra](infra)                           | Credential bootstrap, container builds and Caddy configuration               |
-| [tests](tests)                           | Shared schema, API integration, browser and design checks                    |
+See the [product architecture](CharWeave_Product_Architecture_and_Implementation.md) for the planned feature scope and API design. When reporting a problem to the maintainers, include the revision, deployment profile, and steps to reproduce. Share only logs and screenshots with credentials and private workspace data removed.
 
-`docker compose down` preserves PostgreSQL data and credentials. Check startup with `docker compose ps -a` and `docker compose logs bootstrap db migrate api worker gateway`. If a persistent database and its credential volumes disagree, startup fails. Preserve the volumes for diagnosis and recovery.
+## Licensing
 
-See the [product architecture and implementation specification](CharWeave_Product_Architecture_and_Implementation.md) for the complete milestone plan.
+The application license is pending an owner decision. Contact the repository owner about redistribution or reuse. The bundled fonts carry their own notices in [packages/ui/tokens](packages/ui/tokens).
