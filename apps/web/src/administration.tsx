@@ -14,6 +14,8 @@ import { AccountDetails, AccountStateLabel } from "./account-details";
 import {
   AsyncForm,
   Avatar,
+  DataCell,
+  DataTable,
   Dialog,
   ErrorNote,
   Field,
@@ -166,7 +168,7 @@ export function Administration({ session }: { session: Session }) {
         <div className="project-mark">
           <Shield size={23} aria-hidden="true" />
         </div>
-        <div>
+        <div className="project-heading">
           <h1>Administration</h1>
           <p>Manage local accounts and review installation activity.</p>
         </div>
@@ -216,43 +218,35 @@ export function Administration({ session }: { session: Session }) {
               <p role="status">No matching accounts.</p>
             )}
             {!users.isError && !!users.data?.length && (
-              <div className="table-wrap">
-                <table className="issue-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Name</th>
-                      <th scope="col">Username</th>
-                      <th scope="col">Role</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Password</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {users.data.map((user) => (
-                      <tr key={user.id}>
-                        <td>
-                          <button
-                            className="table-issue account-name"
-                            aria-label={`Manage ${user.displayName}`}
-                            onClick={() => setSelected(user.id)}
-                          >
-                            <Avatar name={user.displayName} />
-                            {user.displayName}
-                          </button>
-                        </td>
-                        <td>{user.username}</td>
-                        <td>
-                          {user.isAdmin ? "Installation admin" : "Member"}
-                        </td>
-                        <td>
-                          <AccountStateLabel state={user.state} />
-                        </td>
-                        <td>{user.mustChangePassword ? "Temporary" : "Set"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                label="Accounts"
+                columns={["Name", "Username", "Role", "Status", "Password"]}
+              >
+                {users.data.map((user) => (
+                  <tr role="row" key={user.id}>
+                    <DataCell>
+                      <button
+                        className="table-issue account-name"
+                        aria-label={`Manage ${user.displayName}`}
+                        onClick={() => setSelected(user.id)}
+                      >
+                        <Avatar name={user.displayName} />
+                        {user.displayName}
+                      </button>
+                    </DataCell>
+                    <DataCell label="Username">{user.username}</DataCell>
+                    <DataCell label="Role">
+                      {user.isAdmin ? "Installation admin" : "Member"}
+                    </DataCell>
+                    <DataCell label="Status">
+                      <AccountStateLabel state={user.state} />
+                    </DataCell>
+                    <DataCell label="Password">
+                      {user.mustChangePassword ? "Temporary" : "Set"}
+                    </DataCell>
+                  </tr>
+                ))}
+              </DataTable>
             )}
           </>
         ) : (
@@ -260,35 +254,31 @@ export function Administration({ session }: { session: Session }) {
             <ErrorNote error={audit.error} />
             {audit.isPending && <p role="status">Loading audit log…</p>}
             {!audit.isError && audit.data && (
-              <div className="table-wrap">
-                <table className="issue-table audit-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Event</th>
-                      <th scope="col">Actor</th>
-                      <th scope="col">Source</th>
-                      <th scope="col">Time</th>
-                      <th scope="col">Reason</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {audit.data.map((event) => (
-                      <tr key={event.id}>
-                        <td>{auditNames[event.action] ?? event.action}</td>
-                        <td>{event.actor ?? "Host operator"}</td>
-                        <td>{event.source.toUpperCase()}</td>
-                        <td>
-                          {new Intl.DateTimeFormat(undefined, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }).format(new Date(event.createdAt))}
-                        </td>
-                        <td>{event.reason ?? "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                label="Audit log"
+                columns={["Event", "Actor", "Source", "Time", "Reason"]}
+              >
+                {audit.data.map((event) => (
+                  <tr role="row" key={event.id}>
+                    <DataCell>
+                      {auditNames[event.action] ?? event.action}
+                    </DataCell>
+                    <DataCell label="Actor">
+                      {event.actor ?? "Host operator"}
+                    </DataCell>
+                    <DataCell label="Source">
+                      {event.source.toUpperCase()}
+                    </DataCell>
+                    <DataCell label="Time">
+                      {new Intl.DateTimeFormat(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(new Date(event.createdAt))}
+                    </DataCell>
+                    <DataCell label="Reason">{event.reason ?? "—"}</DataCell>
+                  </tr>
+                ))}
+              </DataTable>
             )}
           </>
         )}

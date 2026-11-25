@@ -68,6 +68,9 @@ function WorkspaceShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutError, setLogoutError] = useState<unknown>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
+  const mobileDismiss = useRef<HTMLButtonElement>(null);
+  const restoreNavigationFocus = useRef(false);
   const search = rootRoute.useSearch();
   const navigate = rootRoute.useNavigate();
   const moveTo = (next: Search) => {
@@ -123,6 +126,35 @@ function WorkspaceShell({
   const close = () => setDialog(undefined);
 
   useEffect(() => {
+    if (!mobileOpen) {
+      if (restoreNavigationFocus.current) {
+        restoreNavigationFocus.current = false;
+        mobileTrigger.current?.focus();
+      }
+      return;
+    }
+
+    restoreNavigationFocus.current = true;
+    mobileDismiss.current?.focus();
+    const compact = window.matchMedia("(max-width: 720px)");
+    const onViewportChange = () => {
+      if (!compact.matches) setMobileOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
+        event.preventDefault();
+        setMobileOpen(false);
+      }
+    };
+    compact.addEventListener("change", onViewportChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      compact.removeEventListener("change", onViewportChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if (
         (event.metaKey || event.ctrlKey) &&
@@ -144,7 +176,8 @@ function WorkspaceShell({
         <button
           className="sidebar-scrim"
           onClick={() => setMobileOpen(false)}
-          aria-label="Close navigation"
+          aria-hidden="true"
+          tabIndex={-1}
         />
       )}
       <aside
@@ -161,6 +194,7 @@ function WorkspaceShell({
             <Brand />
           </Link>
           <button
+            ref={mobileDismiss}
             className="icon-button mobile-close"
             aria-label="Close navigation"
             onClick={() => setMobileOpen(false)}
@@ -270,9 +304,10 @@ function WorkspaceShell({
           )}
         </div>
       </aside>
-      <main className="main-panel">
+      <main className="main-panel" inert={mobileOpen}>
         <div className="topbar">
           <button
+            ref={mobileTrigger}
             className="icon-button mobile-menu"
             onClick={() => setMobileOpen(true)}
             aria-expanded={mobileOpen}

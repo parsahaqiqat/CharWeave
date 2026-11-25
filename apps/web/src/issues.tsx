@@ -48,6 +48,8 @@ import type { Search } from "./navigation";
 import {
   AsyncForm,
   Avatar,
+  DataCell,
+  DataTable,
   Dialog,
   Empty,
   ErrorNote,
@@ -598,53 +600,43 @@ export function Issues({
             )}
           </Empty>
         ) : search.view === "list" ? (
-          <div className="table-wrap">
-            <table className="issue-table">
-              <thead>
-                <tr>
-                  <th scope="col">Issue</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Priority</th>
-                  <th scope="col">Due date</th>
+          <DataTable
+            label="Issues"
+            columns={["Issue", "Status", "Priority", "Due date"]}
+          >
+            {items.map((item) => {
+              const Icon = typeIcons[item.type];
+              return (
+                <tr role="row" key={item.id}>
+                  <DataCell>
+                    <button
+                      type="button"
+                      className="table-issue"
+                      onClick={() => {
+                        move.reset();
+                        update({ issue: item.id });
+                      }}
+                    >
+                      <span className="issue-key">
+                        <Icon aria-label={typeLabels[item.type]} size={16} />
+                        <bdi>{item.key}</bdi>
+                      </span>
+                      <span>{item.title}</span>
+                    </button>
+                  </DataCell>
+                  <DataCell label="Status">
+                    <StatusPill value={item.status} />
+                  </DataCell>
+                  <DataCell label="Priority">
+                    <PriorityLabel value={item.priority} />
+                  </DataCell>
+                  <DataCell label="Due date">
+                    {item.dueDate ? printDate(item.dueDate) : "—"}
+                  </DataCell>
                 </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => {
-                  const Icon = typeIcons[item.type];
-                  return (
-                    <tr key={item.id}>
-                      <td>
-                        <button
-                          type="button"
-                          className="table-issue"
-                          onClick={() => {
-                            move.reset();
-                            update({ issue: item.id });
-                          }}
-                        >
-                          <span className="issue-key">
-                            <Icon
-                              aria-label={typeLabels[item.type]}
-                              size={16}
-                            />
-                            <bdi>{item.key}</bdi>
-                          </span>
-                          <span>{item.title}</span>
-                        </button>
-                      </td>
-                      <td>
-                        <StatusPill value={item.status} />
-                      </td>
-                      <td>
-                        <PriorityLabel value={item.priority} />
-                      </td>
-                      <td>{item.dueDate ? printDate(item.dueDate) : "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+              );
+            })}
+          </DataTable>
         ) : (
           <div className="board" aria-label="Issue board">
             {statuses

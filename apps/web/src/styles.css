@@ -142,9 +142,6 @@ a {
   font-weight: 650;
   font-size: var(--cw-text-sm);
   white-space: nowrap;
-  transition:
-    background var(--cw-motion-fast),
-    color var(--cw-motion-fast);
 }
 .button.primary {
   background: var(--cw-accent);
@@ -485,8 +482,10 @@ a {
 }
 .workspace-control select {
   appearance: none;
-  padding: 0 var(--space-5) 0 0;
+  padding: 0;
+  padding-inline-end: var(--space-5);
   width: 100%;
+  text-overflow: ellipsis;
   border: 0;
   background: transparent;
   border-radius: var(--cw-radius-sm);
@@ -503,6 +502,7 @@ a {
   color: var(--cw-text-muted);
 }
 .sidebar-nav {
+  grid-template-columns: minmax(0, 1fr);
   min-block-size: 0;
   overflow: auto;
   padding: 2px;
@@ -539,6 +539,7 @@ a {
   color: var(--cw-text-muted);
 }
 .project-link span:last-child {
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1011,6 +1012,9 @@ a {
 .status-pill.done {
   background: var(--color-status-ok-bg);
 }
+.mobile-cell-label {
+  display: none;
+}
 .table-wrap {
   overflow: auto;
   border: 1px solid var(--cw-border);
@@ -1054,10 +1058,11 @@ a {
   margin-block-start: var(--space-4);
 }
 .account-name {
+  min-inline-size: 0;
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .dialog {
@@ -1282,6 +1287,10 @@ a {
   .project-heading {
     flex: 1 1 60%;
   }
+  .project-header > .button.header-action {
+    flex: none;
+    justify-content: center;
+  }
   .header-action {
     flex: auto;
     justify-content: flex-end;
@@ -1310,6 +1319,9 @@ a {
     z-index: 11;
     inline-size: min(300px, 86vw);
     padding-block-start: var(--space-3);
+  }
+  body:has(.sidebar.mobile-open) {
+    overflow: hidden;
   }
   .sidebar.mobile-open,
   .mobile-menu,
@@ -1343,11 +1355,85 @@ a {
     gap: var(--space-3);
   }
   .project-mark {
+    align-self: flex-start;
     inline-size: 43px;
     block-size: 43px;
   }
 }
 @media (max-width: 510px) {
+  .issue-table {
+    display: block;
+  }
+  .issue-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .issue-table tbody {
+    display: block;
+  }
+  .issue-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+  .issue-table tr + tr {
+    border-block-start: 1px solid var(--cw-border);
+  }
+  .issue-table td,
+  .issue-table td:last-child {
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .issue-table td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 650;
+  }
+  .mobile-cell-label {
+    display: block;
+    color: var(--cw-text-muted);
+    font-size: var(--cw-text-xs);
+    margin-block-end: var(--space-1);
+  }
+  .table-issue {
+    inline-size: 100%;
+    min-inline-size: 0;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+  }
+  .account-name {
+    flex-wrap: nowrap;
+  }
+  .dialog {
+    scroll-padding-block: var(--space-12) var(--space-16);
+  }
+  .dialog-body {
+    padding: var(--space-4);
+  }
+  .dialog .dialog-intro {
+    margin-block-end: var(--space-3);
+  }
+  .dialog .form-stack {
+    gap: var(--space-3);
+  }
+  .dialog textarea {
+    block-size: clamp(4rem, 14dvh, 7rem);
+  }
+  .dialog .form-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    background: var(--cw-surface);
+    border-block-start: 1px solid var(--cw-border);
+    padding-block: var(--space-2);
+    flex-wrap: wrap;
+  }
   .board {
     grid-template-columns: 1fr;
     gap: var(--space-3);
@@ -1451,9 +1537,4 @@ a {
 .account-search {
   max-inline-size: 340px;
   margin-block: var(--space-4);
-}
-.audit-table td:last-child {
-  min-inline-size: 180px;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }

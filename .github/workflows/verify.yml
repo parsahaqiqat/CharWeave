@@ -54,6 +54,7 @@ jobs:
           ca_dir="$(mktemp -d)"
           docker compose -f compose.yaml -f compose.server.yaml -p "$CW_TEST_COMPOSE_PROJECT" up --build -d --wait
           docker compose -f compose.yaml -f compose.server.yaml -p "$CW_TEST_COMPOSE_PROJECT" cp gateway:/data/caddy/pki/authorities/local/root.crt "$ca_dir/root.crt"
+          pnpm exec playwright test tests/design.spec.ts --grep "HTTPS requires an authenticator"
           NODE_EXTRA_CA_CERTS="$ca_dir/root.crt" pnpm test:server
       - name: Show service state
         if: failure()
