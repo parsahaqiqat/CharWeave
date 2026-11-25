@@ -37,6 +37,8 @@ docker compose -f compose.yaml -f compose.server.yaml exec api charweave admin r
 
 When upgrading the earlier build, keep the existing Compose project and its volumes. Stop the old gateway, API and worker before starting the upgraded services, using the same Compose files, hostname and port configuration for that installation. The migration preserves existing accounts, workspaces, projects and issues and marks existing accounts active. Server startup will stop if the MFA key differs from the one already associated with the database.
 
+Before an upgrade, make a [backup of the database and its credentials](docs/recovery.md). The recovery guide explains how to restore to a separate Compose project and verify the recovered installation.
+
 ## Manage users and access
 
 1. Go to **Administration → Accounts → New account**. Set a temporary password and choose whether to allow sign-in immediately. Accounts created without that option wait for activation.

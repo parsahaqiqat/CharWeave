@@ -39,6 +39,7 @@ jobs:
           docker compose -p "$CW_TEST_COMPOSE_PROJECT" up --build -d --wait
           pnpm test:e2e
           pnpm test:integration
+          pnpm test:recovery
       - name: Verify HTTPS and administrator MFA with Caddy’s local CA
         env:
           CHARWEAVE_DOMAIN: localhost

@@ -1,0 +1,17 @@
+services:
+  recovery:
+    profiles: [recovery]
+    image: node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
+    entrypoint: ["/bin/sh", "/recovery.sh"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./infra/bootstrap/recovery.sh:/recovery.sh:ro
+      - db_data:/volumes/db_data
+      - db_root_secret:/volumes/db_root_secret
+      - migration_secret:/volumes/migration_secret
+      - app_db_secret:/volumes/app_db_secret
+      - app_security:/volumes/app_security
