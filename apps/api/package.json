@@ -1,0 +1,22 @@
+{
+  "name": "@charweave/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@charweave/contracts": "workspace:*",
+    "@charweave/db": "workspace:*",
+    "@fastify/cookie": "11.1.5",
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-fastify": "11.2.12",
+    "argon2": "0.45.2",
+    "fastify": "5.12.8",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.3"
+  }
+}

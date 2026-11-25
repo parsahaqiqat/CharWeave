@@ -1,0 +1,467 @@
+import { Injectable } from "@nestjs/common";
+import { createHash } from "node:crypto";
+import { one, rows, sql } from "@charweave/db";
+import type { Executor } from "@charweave/db";
+import type {
+  CreateIssue,
+  EditIssue,
+  Issue,
+  IssueQuery,
+  Member,
+  Page,
+  Project,
+  ProjectRole,
+  Status,
+  User,
+  Workspace,
+} from "@charweave/contracts";
+import { audit } from "./accounts.js";
+import { ApiError, conflict, forbidden, notFound } from "./http.js";
+import { Store } from "./store.js";
+
+const pageSize = 60;
+const projectColumns = sql`p.id, p.workspace_id AS "workspaceId", p.name, p.key, p.description, m.role`;
+const issueColumns = sql`i.id, i.project_id AS "projectId", p.key || '-' || i.number AS key,
+  i.number, i.title, i.description, i.status, i.priority, i.type, i.due_date::text AS "dueDate",
+  u.display_name AS reporter, i.version, i.created_at AS "createdAt", i.updated_at AS "updatedAt"`;
+const issueSource = sql`FROM issues i JOIN projects p ON p.id = i.project_id JOIN users u ON u.id = i.reporter_id`;
+
+type Scope = { user: User; requestId: string };
+const canEdit = (role: ProjectRole) =>
+  role === "admin" || role === "contributor";
+const digest = (value: unknown) =>
+  createHash("sha256").update(JSON.stringify(value)).digest("base64url");
+
+async function workspaceAccess(db: Executor, workspaceId: string, user: User) {
+  const workspace = await one<Workspace>(
+    db,
+    sql`SELECT w.id, w.name, w.slug, m.role
+    FROM workspaces w JOIN workspace_members m ON m.workspace_id = w.id
+    WHERE w.id = ${workspaceId} AND m.user_id = ${user.id}`,
+  );
+  if (!workspace) throw notFound();
+  return workspace;
+}
+
+async function projectAccess(db: Executor, projectId: string, user: User) {
+  const project = await one<Project>(
+    db,
+    sql`SELECT ${projectColumns}
+    FROM projects p JOIN project_members m ON m.project_id = p.id
+    WHERE p.id = ${projectId} AND m.user_id = ${user.id}`,
+  );
+  if (!project) throw notFound();
+  return project;
+}
+
+async function getIssue(db: Executor, issueId: string) {
+  const issue = await one<Issue>(
+    db,
+    sql`SELECT ${issueColumns} ${issueSource} WHERE i.id = ${issueId}`,
+  );
+  if (!issue) throw notFound();
+  return issue;
+}
+
+async function lockWorkspace(
+  db: Executor,
+  workspaceId: string,
+  write: boolean,
+) {
+  await db.execute(
+    write
+      ? sql`SELECT pg_advisory_xact_lock(hashtextextended(${workspaceId}, 70829))`
+      : sql`SELECT pg_advisory_xact_lock_shared(hashtextextended(${workspaceId}, 70829))`,
+  );
+}
+
+async function issueProject(db: Executor, id: string) {
+  const issue = await one<{ projectId: string }>(
+    db,
+    sql`SELECT project_id AS "projectId" FROM issues WHERE id = ${id}`,
+  );
+  if (!issue) throw notFound();
+  return issue.projectId;
+}
+
+@Injectable()
+export class Work {
+  constructor(private readonly store: Store) {}
+
+  private withWorkspace<T>(
+    id: string,
+    user: User,
+    write: boolean,
+    action: (db: Executor, workspace: Workspace) => Promise<T>,
+  ) {
+    return this.store.db.transaction(async (tx) => {
+      await lockWorkspace(tx, id, write);
+      return action(tx, await workspaceAccess(tx, id, user));
+    });
+  }
+
+  private withProject<T>(
+    id: string,
+    user: User,
+    write: boolean,
+    action: (db: Executor, project: Project) => Promise<T>,
+  ) {
+    return this.store.db.transaction(async (tx) => {
+      const scope = await one<{ id: string }>(
+        tx,
+        sql`SELECT workspace_id AS id FROM projects WHERE id = ${id}`,
+      );
+      if (!scope) throw notFound();
+      await lockWorkspace(tx, scope.id, write);
+      return action(tx, await projectAccess(tx, id, user));
+    });
+  }
+
+  listWorkspaces(user: User) {
+    return rows<Workspace>(
+      this.store.db,
+      sql`SELECT w.id, w.name, w.slug, m.role
+      FROM workspaces w JOIN workspace_members m ON m.workspace_id = w.id
+      WHERE m.user_id = ${user.id} ORDER BY w.name, w.id LIMIT 100`,
+    );
+  }
+
+  async createWorkspace(scope: Scope, name: string, slug: string) {
+    if (!scope.user.isAdmin) throw forbidden();
+    return this.store.db.transaction(async (tx) => {
+      const workspace = await one<Workspace>(
+        tx,
+        sql`INSERT INTO workspaces (name, slug) VALUES (${name}, ${slug})
+        ON CONFLICT (slug) DO NOTHING RETURNING id, name, slug, 'admin' AS role`,
+      );
+      if (!workspace) throw conflict("That workspace URL is already in use.");
+      await tx.execute(sql`INSERT INTO workspace_members (workspace_id, user_id, role)
+        VALUES (${workspace.id}, ${scope.user.id}, 'admin')`);
+      await audit(
+        tx,
+        "workspace.create",
+        workspace.id,
+        scope.user.id,
+        scope.requestId,
+      );
+      return workspace;
+    });
+  }
+
+  listProjects(id: string, user: User) {
+    return this.withWorkspace(id, user, false, (db) =>
+      rows<Project>(
+        db,
+        sql`SELECT ${projectColumns}
+      FROM projects p JOIN project_members m ON m.project_id = p.id
+      WHERE p.workspace_id = ${id} AND m.user_id = ${user.id} ORDER BY p.name, p.id LIMIT 100`,
+      ),
+    );
+  }
+
+  project(id: string, user: User) {
+    return projectAccess(this.store.db, id, user);
+  }
+
+  createProject(
+    id: string,
+    scope: Scope,
+    name: string,
+    key: string,
+    description: string,
+  ) {
+    return this.withWorkspace(id, scope.user, true, async (db, workspace) => {
+      if (workspace.role !== "admin") throw forbidden();
+      const project = await one<Project>(
+        db,
+        sql`INSERT INTO projects (workspace_id, name, key, description)
+        VALUES (${id}, ${name}, ${key}, ${description}) ON CONFLICT (key) DO NOTHING
+        RETURNING id, workspace_id AS "workspaceId", name, key, description, 'admin' AS role`,
+      );
+      if (!project) throw conflict("That project key is already in use.");
+      await db.execute(sql`INSERT INTO project_members (workspace_id, project_id, user_id, role)
+        VALUES (${id}, ${project.id}, ${scope.user.id}, 'admin')`);
+      await db.execute(
+        sql`INSERT INTO collections (project_id, name) VALUES (${project.id}, 'General')`,
+      );
+      await db.execute(
+        sql`INSERT INTO project_counters (project_id) VALUES (${project.id})`,
+      );
+      await audit(
+        db,
+        "project.create",
+        project.id,
+        scope.user.id,
+        scope.requestId,
+      );
+      return project;
+    });
+  }
+
+  workspaceMembers(id: string, user: User) {
+    return this.withWorkspace(id, user, false, (db, workspace) => {
+      if (workspace.role !== "admin") throw forbidden();
+      return rows<Member>(
+        db,
+        sql`SELECT u.id, u.username, u.display_name AS "displayName", m.role
+        FROM workspace_members m JOIN users u ON u.id = m.user_id
+        WHERE m.workspace_id = ${id} ORDER BY u.username LIMIT 100`,
+      );
+    });
+  }
+
+  addWorkspaceMember(id: string, scope: Scope, username: string) {
+    return this.withWorkspace(id, scope.user, true, async (db, workspace) => {
+      if (workspace.role !== "admin") throw forbidden();
+      const member = await one<Member>(
+        db,
+        sql`SELECT id, username, display_name AS "displayName", 'member' AS role
+        FROM users WHERE username = ${username}`,
+      );
+      if (!member) throw notFound();
+      const added = await one(
+        db,
+        sql`INSERT INTO workspace_members (workspace_id, user_id, role)
+        VALUES (${id}, ${member.id}, 'member') ON CONFLICT DO NOTHING RETURNING user_id`,
+      );
+      if (!added)
+        throw conflict("That user already belongs to this workspace.");
+      await audit(
+        db,
+        "workspace.member_add",
+        member.id,
+        scope.user.id,
+        scope.requestId,
+      );
+      return member;
+    });
+  }
+
+  removeWorkspaceMember(id: string, memberId: string, scope: Scope) {
+    return this.withWorkspace(id, scope.user, true, async (db, workspace) => {
+      if (workspace.role !== "admin" || memberId === scope.user.id)
+        throw forbidden();
+      const ownsProject = await one(
+        db,
+        sql`SELECT 1 FROM project_members m
+        WHERE m.workspace_id = ${id} AND m.user_id = ${memberId} AND m.role = 'admin'
+          AND NOT EXISTS (SELECT 1 FROM project_members a
+            WHERE a.project_id = m.project_id AND a.user_id <> m.user_id AND a.role = 'admin') LIMIT 1`,
+      );
+      if (ownsProject)
+        throw conflict(
+          "Assign another administrator to this member’s projects first.",
+        );
+      const result = await one(
+        db,
+        sql`DELETE FROM workspace_members
+        WHERE workspace_id = ${id} AND user_id = ${memberId} AND role = 'member' RETURNING user_id`,
+      );
+      if (!result) throw notFound();
+      await audit(
+        db,
+        "workspace.member_remove",
+        memberId,
+        scope.user.id,
+        scope.requestId,
+      );
+      return null;
+    });
+  }
+
+  projectMembers(id: string, user: User) {
+    return this.withProject(id, user, false, (db, project) => {
+      if (project.role !== "admin") throw forbidden();
+      return rows<Member>(
+        db,
+        sql`SELECT u.id, u.username, u.display_name AS "displayName", m.role
+        FROM project_members m JOIN users u ON u.id = m.user_id
+        WHERE m.project_id = ${id} ORDER BY u.username LIMIT 100`,
+      );
+    });
+  }
+
+  setProjectMember(
+    id: string,
+    scope: Scope,
+    username: string,
+    role: ProjectRole,
+  ) {
+    return this.withProject(id, scope.user, true, async (db, project) => {
+      if (project.role !== "admin" || username === scope.user.username)
+        throw forbidden();
+      const member = await one<Member>(
+        db,
+        sql`SELECT u.id, u.username, u.display_name AS "displayName", ${role}::text AS role
+        FROM users u JOIN workspace_members w ON w.user_id = u.id
+        WHERE w.workspace_id = ${project.workspaceId} AND u.username = ${username}`,
+      );
+      if (!member) throw notFound();
+      await db.execute(sql`INSERT INTO project_members (workspace_id, project_id, user_id, role)
+        VALUES (${project.workspaceId}, ${id}, ${member.id}, ${role})
+        ON CONFLICT (project_id, user_id) DO UPDATE SET role = EXCLUDED.role`);
+      await audit(
+        db,
+        "project.member_set",
+        member.id,
+        scope.user.id,
+        scope.requestId,
+      );
+      return member;
+    });
+  }
+
+  removeProjectMember(id: string, memberId: string, scope: Scope) {
+    return this.withProject(id, scope.user, true, async (db, project) => {
+      if (project.role !== "admin" || memberId === scope.user.id)
+        throw forbidden();
+      const result = await one(
+        db,
+        sql`DELETE FROM project_members
+        WHERE project_id = ${id} AND user_id = ${memberId} RETURNING user_id`,
+      );
+      if (!result) throw notFound();
+      await audit(
+        db,
+        "project.member_remove",
+        memberId,
+        scope.user.id,
+        scope.requestId,
+      );
+      return null;
+    });
+  }
+
+  listIssues(id: string, user: User, query: IssueQuery) {
+    return this.withProject<Page<Issue>>(id, user, false, async (db) => {
+      const { cursor, ...filters } = query;
+      const signature = digest([id, filters]);
+      const [num, token] = cursor
+        ? Buffer.from(cursor, "base64url").toString("utf8").split(":")
+        : [];
+      const boundary = Number(num);
+      if (
+        cursor &&
+        (!Number.isSafeInteger(boundary) ||
+          boundary < 1 ||
+          boundary > 2147483647 ||
+          token !== signature)
+      ) {
+        throw new ApiError("INVALID_CURSOR", "Refresh the issue list.", 400);
+      }
+      const ascending = query.sort === "oldest";
+      const conditions = [
+        sql`i.project_id = ${id}`,
+        cursor
+          ? ascending
+            ? sql`i.number > ${boundary}`
+            : sql`i.number < ${boundary}`
+          : sql`true`,
+        query.status ? sql`i.status = ${query.status}` : sql`true`,
+        query.priority ? sql`i.priority = ${query.priority}` : sql`true`,
+        query.q
+          ? sql`(strpos(lower(i.title), lower(${query.q})) > 0 OR
+          strpos(lower(p.key || '-' || i.number), lower(${query.q})) > 0)`
+          : sql`true`,
+      ];
+      const items = await rows<Issue>(
+        db,
+        sql`SELECT ${issueColumns} ${issueSource}
+        WHERE ${sql.join(conditions, sql` AND `)}
+        ORDER BY i.number ${ascending ? sql`ASC` : sql`DESC`} LIMIT ${pageSize + 1}`,
+      );
+      const nextCursor =
+        items.length > pageSize
+          ? Buffer.from(`${items[pageSize - 1]!.number}:${signature}`).toString(
+              "base64url",
+            )
+          : null;
+      return { items: items.slice(0, pageSize), nextCursor };
+    });
+  }
+
+  async issue(id: string, user: User) {
+    const projectId = await issueProject(this.store.db, id);
+    return this.withProject(projectId, user, false, (db) => getIssue(db, id));
+  }
+
+  createIssue(id: string, scope: Scope, input: CreateIssue, key: string) {
+    return this.withProject(id, scope.user, true, async (db, project) => {
+      if (!canEdit(project.role)) throw forbidden();
+      const requestDigest = digest(input);
+      const requestKey = sql`user_id = ${scope.user.id} AND project_id = ${id} AND idempotency_key = ${key}`;
+      await db.execute(
+        sql`DELETE FROM issue_creations WHERE ${requestKey} AND expires_at <= now()`,
+      );
+      const replay = await one<{ issueId: string; requestDigest: string }>(
+        db,
+        sql`
+          SELECT issue_id AS "issueId", request_digest AS "requestDigest" FROM issue_creations
+          WHERE ${requestKey}`,
+      );
+      if (replay) {
+        if (replay.requestDigest !== requestDigest)
+          throw conflict(
+            "That request key has already been used with different values.",
+          );
+        return getIssue(db, replay.issueId);
+      }
+      const inserted = await one<{ id: string }>(
+        db,
+        sql`WITH allocated AS (
+          UPDATE project_counters SET next_number = next_number + 1 WHERE project_id = ${id}
+          RETURNING next_number - 1 AS number
+        )
+        INSERT INTO issues (workspace_id, project_id, collection_id, number, title, description, status, priority, type, due_date, reporter_id)
+        SELECT ${project.workspaceId}, ${id}, c.id, a.number, ${input.title}, ${input.description}, ${input.status},
+          ${input.priority}, ${input.type}, ${input.dueDate}, ${scope.user.id}
+        FROM allocated a CROSS JOIN LATERAL (
+          SELECT id FROM collections WHERE project_id = ${id} ORDER BY id LIMIT 1
+        ) c RETURNING id`,
+      );
+      if (!inserted) throw new Error("Project scaffolding is incomplete.");
+      await db.execute(sql`INSERT INTO issue_creations (user_id, project_id, idempotency_key, request_digest, issue_id)
+        VALUES (${scope.user.id}, ${id}, ${key}, ${requestDigest}, ${inserted.id})`);
+      await db.execute(sql`INSERT INTO domain_events (issue_id, user_id, type, version)
+        VALUES (${inserted.id}, ${scope.user.id}, 'issue.create', 1)`);
+      return getIssue(db, inserted.id);
+    });
+  }
+
+  async updateIssue(
+    id: string,
+    scope: Scope,
+    version: number,
+    change: EditIssue | { status: Status },
+  ) {
+    const projectId = await issueProject(this.store.db, id);
+    return this.withProject(
+      projectId,
+      scope.user,
+      true,
+      async (db, project) => {
+        if (!canEdit(project.role)) throw forbidden();
+        const current = await getIssue(db, id);
+        if (version !== current.version) {
+          throw new ApiError(
+            "STALE_VERSION",
+            "This issue has changed. Reload it before retrying.",
+            412,
+          );
+        }
+        const fields = { ...current, ...change };
+        const transition = "status" in change;
+        if (transition && current.status === fields.status) return current;
+        await db.execute(sql`UPDATE issues SET title = ${fields.title}, description = ${fields.description},
+        priority = ${fields.priority}, type = ${fields.type}, due_date = ${fields.dueDate}, status = ${fields.status},
+        version = version + 1, updated_at = now() WHERE id = ${id}`);
+        const payload = transition
+          ? { from: current.status, to: fields.status }
+          : { fields: Object.keys(change) };
+        await db.execute(sql`INSERT INTO domain_events (issue_id, user_id, type, version, payload)
+        VALUES (${id}, ${scope.user.id}, ${transition ? "issue.transition" : "issue.edit"}, ${version + 1}, ${JSON.stringify(payload)}::jsonb)`);
+        return getIssue(db, id);
+      },
+    );
+  }
+}

@@ -1,0 +1,47 @@
+name: Verify CharWeave
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CHARWEAVE_PORT: "18089"
+      CW_TEST_ORIGIN: http://localhost:18089
+      CW_TEST_COMPOSE_PROJECT: charweave-ci
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+      - name: Install dependencies and check source
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+          pnpm design:validate
+      - name: Verify clean install with PostgreSQL and Chromium
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          export CW_TEST_ADMIN_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url"))')"
+          docker compose -p "$CW_TEST_COMPOSE_PROJECT" up --build -d --wait
+          pnpm test:integration
+          pnpm test:e2e
+      - name: Show service state
+        if: failure()
+        run: docker compose -p "$CW_TEST_COMPOSE_PROJECT" ps -a
+      - name: Remove isolated test stack
+        if: always()
+        run: docker compose -p "$CW_TEST_COMPOSE_PROJECT" down --volumes

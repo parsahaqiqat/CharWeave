@@ -1,0 +1,645 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Building2,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  Kanban,
+  KeyRound,
+  LayoutGrid,
+  List,
+  LockKeyhole,
+  LogOut,
+  Menu,
+  Plus,
+  Search as SearchIcon,
+  Shield,
+  Users,
+  X,
+} from "lucide-react";
+import type { Project, Session, Status, Workspace } from "@charweave/contracts";
+import { Administration, Members } from "./administration";
+import { api, RequestError, sessionKey } from "./api";
+import { Issues } from "./issues";
+import { Login } from "./login";
+import { rootRoute } from "./navigation";
+import type { Search } from "./navigation";
+import {
+  AsyncForm,
+  Avatar,
+  Brand,
+  Dialog,
+  Empty,
+  ErrorNote,
+  Field,
+  field,
+  PasswordField,
+} from "./ui";
+
+function WorkspaceShell({
+  session,
+  onLogout,
+  onSession,
+}: {
+  session: Session;
+  onLogout: () => Promise<void>;
+  onSession: (value: Session) => void;
+}) {
+  const [dialog, setDialog] = useState<
+    "workspace" | "project" | "workspaceMembers" | "projectMembers" | "password"
+  >();
+  const [creatingIssue, setCreatingIssue] = useState<Status>();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState<unknown>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const search = rootRoute.useSearch();
+  const navigate = rootRoute.useNavigate();
+  const moveTo = (next: Search) => {
+    setMobileOpen(false);
+    setCreatingIssue(undefined);
+    setDialog(undefined);
+    void navigate({ search: next });
+  };
+  const client = useQueryClient();
+  const userId = session.user.id;
+  const workspacesKey = ["workspaces", userId];
+  const workspaces = useQuery({
+    queryKey: workspacesKey,
+    queryFn: () => api<Workspace[]>("/workspaces"),
+  });
+  const deepProject = useQuery({
+    queryKey: ["project", userId, search.project],
+    queryFn: () => api<Project>(`/projects/${search.project}`),
+    enabled: Boolean(search.project),
+  });
+  const activeWorkspaceId = search.workspace ?? deepProject.data?.workspaceId;
+  const workspace = activeWorkspaceId
+    ? workspaces.data?.find((item) => item.id === activeWorkspaceId)
+    : workspaces.data?.[0];
+  const projectsKey = ["projects", userId, workspace?.id];
+  const projects = useQuery({
+    queryKey: projectsKey,
+    queryFn: () => api<Project[]>(`/workspaces/${workspace?.id}/projects`),
+    enabled:
+      Boolean(workspace) &&
+      !(search.project && !search.workspace && !deepProject.data),
+  });
+  const project = search.project
+    ? !deepProject.isError &&
+      !projects.isError &&
+      deepProject.data?.workspaceId === workspace?.id
+      ? deepProject.data
+      : undefined
+    : !projects.isError
+      ? projects.data?.[0]
+      : undefined;
+  const update = (change: Partial<Search>) =>
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        workspace: workspace?.id,
+        project: project?.id,
+        ...change,
+      }),
+      replace: "q" in change,
+    });
+  const adminPage = search.section === "admin" && session.user.isAdmin;
+  const close = () => setDialog(undefined);
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k" &&
+        searchInput.current &&
+        !document.querySelector("dialog[open]")
+      ) {
+        event.preventDefault();
+        searchInput.current.focus();
+      }
+    };
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  return (
+    <div className="shell">
+      {mobileOpen && (
+        <button
+          className="sidebar-scrim"
+          onClick={() => setMobileOpen(false)}
+          aria-label="Close navigation"
+        />
+      )}
+      <aside
+        className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}
+        aria-label="Workspace navigation"
+      >
+        <div className="sidebar-top">
+          <Link
+            to="/"
+            search={{}}
+            onClick={() => setMobileOpen(false)}
+            aria-label="CharWeave home"
+          >
+            <Brand />
+          </Link>
+          <button
+            className="icon-button mobile-close"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="workspace-control">
+          <span className="workspace-symbol">
+            <Building2 size={19} aria-hidden="true" />
+          </span>
+          <label>
+            <span>Workspace</span>
+            <select
+              aria-label="Workspace"
+              value={workspace?.id ?? ""}
+              onChange={(event) => moveTo({ workspace: event.target.value })}
+            >
+              {!workspace && (
+                <option value="">
+                  {workspaces.isPending ? "Loading…" : "Select workspace"}
+                </option>
+              )}
+              {workspaces.data?.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ChevronDown
+            className="workspace-chevron"
+            size={16}
+            aria-hidden="true"
+          />
+        </div>
+        <nav className="sidebar-nav" aria-label="Projects">
+          <div className="sidebar-section">
+            <span>Projects</span>
+            {workspace?.role === "admin" && (
+              <button
+                className="icon-button"
+                aria-label="New project"
+                onClick={() => setDialog("project")}
+              >
+                <Plus size={17} />
+              </button>
+            )}
+          </div>
+          {projects.isFetching && !projects.data && (
+            <p className="sidebar-message" role="status">
+              Loading projects…
+            </p>
+          )}
+          {!projects.isError &&
+            projects.data?.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                aria-current={
+                  project?.id === item.id && !adminPage ? "page" : undefined
+                }
+                className={`project-link ${project?.id === item.id && !adminPage ? "active" : ""}`}
+                onClick={() =>
+                  moveTo({ workspace: workspace?.id, project: item.id })
+                }
+              >
+                <span className="nav-project-mark" aria-hidden="true">
+                  {item.key.slice(0, 1)}
+                </span>
+                <span>{item.name}</span>
+              </button>
+            ))}
+          {workspace && projects.data?.length === 0 && (
+            <p className="sidebar-message">No projects yet</p>
+          )}
+        </nav>
+        <div className="sidebar-footer">
+          {session.user.isAdmin && (
+            <button
+              className={`utility-link ${adminPage ? "active" : ""}`}
+              onClick={() =>
+                moveTo({ workspace: workspace?.id, section: "admin" })
+              }
+            >
+              <Shield size={17} />
+              Administration
+            </button>
+          )}
+          {workspace?.role === "admin" && (
+            <button
+              className="utility-link"
+              onClick={() => setDialog("workspaceMembers")}
+            >
+              <Users size={17} />
+              Workspace members
+            </button>
+          )}
+          {session.user.isAdmin && (
+            <button
+              className="utility-link"
+              onClick={() => setDialog("workspace")}
+            >
+              <Plus size={17} />
+              New workspace
+            </button>
+          )}
+        </div>
+      </aside>
+      <main className="main-panel">
+        <div className="topbar">
+          <button
+            className="icon-button mobile-menu"
+            onClick={() => setMobileOpen(true)}
+            aria-expanded={mobileOpen}
+            aria-label="Open navigation"
+          >
+            <Menu size={21} />
+          </button>
+          <div className="breadcrumb">
+            <LayoutGrid size={17} aria-hidden="true" />
+            <span>{workspace?.name ?? "CharWeave"}</span>
+            {(adminPage || project) && (
+              <>
+                <ChevronRight size={15} aria-hidden="true" />
+                <strong>{adminPage ? "Administration" : project?.name}</strong>
+              </>
+            )}
+          </div>
+          <div className="topbar-actions">
+            {!adminPage && project && (
+              <label className="search-control">
+                <SearchIcon size={17} aria-hidden="true" />
+                <span className="sr-only">Search issues</span>
+                <input
+                  ref={searchInput}
+                  value={search.q ?? ""}
+                  placeholder="Search issues…"
+                  maxLength={120}
+                  onChange={(event) =>
+                    update({ q: event.target.value || undefined })
+                  }
+                />
+              </label>
+            )}
+            <details className="profile">
+              <summary aria-label="Account menu">
+                <Avatar name={session.user.displayName} />
+                <ChevronDown size={15} aria-hidden="true" />
+              </summary>
+              <div className="profile-menu">
+                <strong>{session.user.displayName}</strong>
+                <small>@{session.user.username}</small>
+                <button
+                  className="utility-link"
+                  onClick={(event) => {
+                    const menu = event.currentTarget.closest("details");
+                    if (menu) {
+                      menu.open = false;
+                      menu.querySelector("summary")?.focus();
+                    }
+                    setDialog("password");
+                  }}
+                >
+                  <KeyRound size={16} />
+                  Change password
+                </button>
+                <button
+                  className="utility-link"
+                  onClick={() => {
+                    setLogoutError(null);
+                    void onLogout().catch(setLogoutError);
+                  }}
+                >
+                  <LogOut size={16} />
+                  Sign out
+                </button>
+                <ErrorNote error={logoutError} />
+              </div>
+            </details>
+          </div>
+        </div>
+
+        {adminPage ? (
+          <Administration session={session} />
+        ) : project ? (
+          <>
+            <header className="project-header">
+              <div className="project-mark">
+                <Folder size={25} aria-hidden="true" />
+              </div>
+              <div className="project-heading">
+                <div className="project-meta">
+                  <bdi>{project.key}</bdi>
+                  <span>
+                    <LockKeyhole size={13} aria-hidden="true" />
+                    Private project
+                  </span>
+                </div>
+                <h1>{project.name}</h1>
+                {project.description && <p>{project.description}</p>}
+              </div>
+              <div className="header-action">
+                {project.role === "admin" && (
+                  <button
+                    className="button secondary"
+                    onClick={() => setDialog("projectMembers")}
+                  >
+                    <Users size={17} />
+                    Access
+                  </button>
+                )}
+                {project.role !== "viewer" && (
+                  <button
+                    className="button primary"
+                    onClick={() => setCreatingIssue("todo")}
+                  >
+                    <Plus size={18} />
+                    New issue
+                  </button>
+                )}
+              </div>
+            </header>
+            <nav className="view-tabs" aria-label="Project views">
+              <button
+                className={search.view ? "" : "selected"}
+                aria-pressed={!search.view}
+                onClick={() => update({ view: undefined })}
+              >
+                <Kanban size={17} />
+                Board
+              </button>
+              <button
+                className={search.view ? "selected" : ""}
+                aria-pressed={Boolean(search.view)}
+                onClick={() => update({ view: "list" })}
+              >
+                <List size={18} />
+                List
+              </button>
+            </nav>
+            <Issues
+              key={project.id}
+              {...{ project, session, search, update }}
+              creating={creatingIssue}
+              setCreating={setCreatingIssue}
+            />
+          </>
+        ) : (
+          <div className="landing">
+            {workspaces.isError ||
+            (search.project && deepProject.isError) ||
+            projects.isError ? (
+              <ErrorNote
+                error={workspaces.error ?? deepProject.error ?? projects.error}
+              />
+            ) : workspaces.isPending ||
+              Boolean(search.project && deepProject.isPending) ||
+              (workspace && projects.isPending) ? (
+              <p role="status" className="loading">
+                Loading workspace…
+              </p>
+            ) : !workspace ? (
+              <Empty icon={<Building2 size={27} />} title="No workspace access">
+                <p>
+                  {session.user.isAdmin
+                    ? "Create a workspace to organize projects and invite your team."
+                    : "Your administrator can grant access to a workspace."}
+                </p>
+                {session.user.isAdmin && (
+                  <button
+                    className="button primary"
+                    onClick={() => setDialog("workspace")}
+                  >
+                    <Plus size={16} />
+                    Create workspace
+                  </button>
+                )}
+              </Empty>
+            ) : (
+              <Empty icon={<Folder size={27} />} title="No projects yet">
+                <p>
+                  {workspace.role === "admin"
+                    ? "Create a private project to start tracking issues."
+                    : "Projects will appear here once you’re granted access."}
+                </p>
+                {workspace.role === "admin" && (
+                  <button
+                    className="button primary"
+                    onClick={() => setDialog("project")}
+                  >
+                    <Plus size={16} />
+                    Create project
+                  </button>
+                )}
+              </Empty>
+            )}
+          </div>
+        )}
+      </main>
+      {dialog === "workspace" && (
+        <Dialog title="New workspace" onClose={close}>
+          <AsyncForm
+            submitLabel="Create workspace"
+            cancel={close}
+            onSubmit={async (form) => {
+              const created = await api<Workspace>("/workspaces", {
+                method: "POST",
+                csrf: session.csrfToken,
+                body: { name: field(form, "name"), slug: field(form, "slug") },
+              });
+              await client.invalidateQueries({ queryKey: workspacesKey });
+              moveTo({ workspace: created.id });
+            }}
+          >
+            <Field label="Workspace name">
+              <input
+                name="name"
+                placeholder="e.g. Engineering"
+                required
+                maxLength={180}
+              />
+            </Field>
+            <Field
+              label="Workspace slug"
+              hint="Use letters, numbers and single hyphens."
+            >
+              <input
+                name="slug"
+                placeholder="engineering"
+                required
+                maxLength={48}
+              />
+            </Field>
+          </AsyncForm>
+        </Dialog>
+      )}
+      {dialog === "project" && workspace && (
+        <Dialog title="New project" onClose={close}>
+          <AsyncForm
+            submitLabel="Create project"
+            cancel={close}
+            onSubmit={async (form) => {
+              const created = await api<Project>(
+                `/workspaces/${workspace.id}/projects`,
+                {
+                  method: "POST",
+                  csrf: session.csrfToken,
+                  body: {
+                    name: field(form, "name"),
+                    key: field(form, "key"),
+                    description: field(form, "description"),
+                  },
+                },
+              );
+              await client.invalidateQueries({ queryKey: projectsKey });
+              moveTo({ workspace: workspace.id, project: created.id });
+            }}
+          >
+            <Field label="Project name">
+              <input
+                name="name"
+                placeholder="e.g. Platform"
+                required
+                maxLength={180}
+              />
+            </Field>
+            <Field
+              label="Project key"
+              hint="2–10 letters or digits, starting with a letter. Issue keys use this prefix."
+            >
+              <input
+                name="key"
+                placeholder="PLAT"
+                required
+                minLength={2}
+                maxLength={10}
+              />
+            </Field>
+            <Field label="Description">
+              <textarea name="description" rows={3} maxLength={500} />
+            </Field>
+          </AsyncForm>
+        </Dialog>
+      )}
+      {dialog === "workspaceMembers" && workspace && (
+        <Members location={workspace} session={session} close={close} />
+      )}
+      {dialog === "projectMembers" && project && (
+        <Members location={project} session={session} close={close} />
+      )}
+      {dialog === "password" && (
+        <Dialog title="Change password" onClose={close}>
+          <AsyncForm
+            submitLabel="Change password"
+            cancel={close}
+            onSubmit={async (form) => {
+              const updated = await api<Session>("/auth/password/change", {
+                method: "POST",
+                csrf: session.csrfToken,
+                body: {
+                  currentPassword: field(form, "current-password"),
+                  newPassword: field(form, "new-password"),
+                },
+              });
+              onSession(updated);
+              close();
+            }}
+          >
+            <PasswordField
+              label="Current password"
+              autoComplete="current-password"
+            />
+            <PasswordField
+              label="New password"
+              autoComplete="new-password"
+              isNew
+            />
+          </AsyncForm>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+export function App() {
+  const client = useQueryClient();
+  const navigate = rootRoute.useNavigate();
+  const session = useQuery({
+    queryKey: sessionKey,
+    queryFn: () =>
+      api<Session>("/auth/me").catch((error: unknown) => {
+        if (error instanceof RequestError && error.status === 401) return null;
+        throw error;
+      }),
+  });
+  const signedIn = (value: Session) => client.setQueryData(sessionKey, value);
+  useEffect(() => {
+    if (session.data === null) {
+      client.removeQueries({
+        predicate: (query) => query.queryKey[0] !== sessionKey[0],
+      });
+    }
+  }, [client, session.data]);
+  async function logout() {
+    try {
+      await api("/auth/logout", {
+        method: "POST",
+        csrf: session.data?.csrfToken,
+      });
+    } catch (error) {
+      if (!(error instanceof RequestError && error.status === 401)) throw error;
+    }
+    await client.cancelQueries();
+    client.setQueryData(sessionKey, null);
+    void navigate({ search: {}, replace: true });
+  }
+  if (session.isPending)
+    return (
+      <main className="bootstrap-screen">
+        <Brand />
+        <p role="status">Loading CharWeave…</p>
+      </main>
+    );
+  if (session.isError)
+    return (
+      <main className="bootstrap-screen">
+        <Brand />
+        <ErrorNote error={session.error} />
+        <button
+          className="button secondary"
+          onClick={() => void session.refetch()}
+        >
+          Try again
+        </button>
+      </main>
+    );
+  if (!session.data || session.data.user.mustChangePassword) {
+    return (
+      <Login
+        key={session.data?.user.id ?? "signed-out"}
+        session={session.data ?? undefined}
+        onSession={signedIn}
+        onLogout={() => void logout().catch(() => session.refetch())}
+      />
+    );
+  }
+  return (
+    <WorkspaceShell
+      key={session.data.user.id}
+      session={session.data}
+      onLogout={logout}
+      onSession={signedIn}
+    />
+  );
+}

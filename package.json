@@ -1,0 +1,27 @@
+{
+  "name": "charweave",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.22.3 <25",
+    "pnpm": "11.25.0"
+  },
+  "scripts": {
+    "build": "pnpm build:server && pnpm --filter @charweave/web build",
+    "build:server": "tsc -b",
+    "typecheck": "tsc -b && pnpm --filter @charweave/web typecheck",
+    "lint": "prettier --check .",
+    "test": "pnpm build:server && node --test tests/unit.test.mjs",
+    "test:integration": "node --test tests/integration.test.mjs",
+    "test:e2e": "playwright test",
+    "design:validate": "node tests/validate-theme.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@axe-core/playwright": "4.14.1",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3"
+  }
+}

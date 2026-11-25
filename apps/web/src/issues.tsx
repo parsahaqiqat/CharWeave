@@ -1,0 +1,793 @@
+import { useMemo, useState } from "react";
+import type { DragEvent } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { InfiniteData } from "@tanstack/react-query";
+import {
+  ArrowDown,
+  ArrowUp,
+  Bug,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  Circle,
+  CircleAlert,
+  CircleDot,
+  CircleEllipsis,
+  Equal,
+  Flag,
+  GripVertical,
+  ListFilter,
+  ListTodo,
+  Plus,
+  SearchX,
+  SquareCheck,
+} from "lucide-react";
+import {
+  issueTypes,
+  priorities,
+  priorityLabels,
+  statuses,
+  statusLabels,
+  typeLabels,
+} from "@charweave/contracts";
+import type {
+  Issue,
+  Page,
+  Priority,
+  Project,
+  Session,
+  Status,
+} from "@charweave/contracts";
+import { api, RequestError } from "./api";
+import type { Search } from "./navigation";
+import {
+  AsyncForm,
+  Avatar,
+  Dialog,
+  Empty,
+  ErrorNote,
+  Field,
+  field,
+} from "./ui";
+
+const statusIcons = {
+  todo: Circle,
+  in_progress: CircleDot,
+  done: CheckCircle2,
+};
+const priorityIcons = {
+  urgent: CircleAlert,
+  high: ArrowUp,
+  normal: Equal,
+  low: ArrowDown,
+};
+const typeIcons = { task: SquareCheck, bug: Bug, story: ListTodo };
+const printDate = (date: string) =>
+  new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+
+function StatusPill({ value }: { value: Status }) {
+  const Icon = statusIcons[value];
+  return (
+    <span className={`status-pill ${value}`}>
+      <Icon aria-hidden="true" size={15} />
+      {statusLabels[value]}
+    </span>
+  );
+}
+
+function PriorityLabel({ value }: { value: Priority }) {
+  const Icon = priorityIcons[value];
+  return (
+    <span className={`priority-label priority-${value}`}>
+      <Icon aria-hidden="true" size={15} />
+      {priorityLabels[value]}
+    </span>
+  );
+}
+
+function IssueCard({
+  item,
+  onOpen,
+  onDragStart,
+  onDragEnd,
+}: {
+  item: Issue;
+  onOpen: () => void;
+  onDragStart?: (event: DragEvent) => void;
+  onDragEnd: () => void;
+}) {
+  const Type = typeIcons[item.type];
+  return (
+    <article
+      className="issue-card"
+      draggable={Boolean(onDragStart)}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+    >
+      <div className="card-top">
+        <span className="issue-key">
+          <Type aria-label={typeLabels[item.type]} size={15} />
+          <bdi>{item.key}</bdi>
+        </span>
+        {onDragStart && (
+          <GripVertical className="drag-grip" aria-hidden="true" size={17} />
+        )}
+      </div>
+      <button type="button" onClick={onOpen} className="card-title">
+        {item.title}
+      </button>
+      <div className="card-bottom">
+        <PriorityLabel value={item.priority} />
+        {item.dueDate && (
+          <span className="card-date">
+            <CalendarDays aria-hidden="true" size={14} />
+            {printDate(item.dueDate)}
+          </span>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function IssueFields({ issue }: { issue?: Issue }) {
+  return (
+    <>
+      <Field label="Title">
+        <input
+          name="title"
+          required
+          maxLength={180}
+          defaultValue={issue?.title}
+          placeholder="Give this issue a clear title"
+        />
+      </Field>
+      <Field label="Description">
+        <textarea
+          name="description"
+          rows={5}
+          maxLength={12000}
+          defaultValue={issue?.description}
+          placeholder="Add details or acceptance criteria"
+        />
+      </Field>
+      <div className="form-row">
+        <Field label="Type">
+          <select name="type" defaultValue={issue?.type ?? "task"}>
+            {issueTypes.map((value) => (
+              <option key={value} value={value}>
+                {typeLabels[value]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Priority">
+          <select name="priority" defaultValue={issue?.priority ?? "normal"}>
+            {priorities.map((value) => (
+              <option key={value} value={value}>
+                {priorityLabels[value]}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <Field label="Due date">
+        <input
+          name="dueDate"
+          type="date"
+          max="9999-12-31"
+          defaultValue={issue?.dueDate ?? ""}
+        />
+      </Field>
+    </>
+  );
+}
+
+const issueFields = (form: FormData) => ({
+  title: field(form, "title"),
+  description: field(form, "description"),
+  priority: field(form, "priority"),
+  type: field(form, "type"),
+  dueDate: field(form, "dueDate") || null,
+});
+
+function NewIssue({
+  project,
+  status,
+  session,
+  onClose,
+  onCreated,
+}: {
+  project: Project;
+  status: Status;
+  session: Session;
+  onClose: () => void;
+  onCreated: (issue: Issue) => void;
+}) {
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  return (
+    <Dialog title="New issue" onClose={onClose}>
+      <p className="dialog-intro">Add work to {project.name}.</p>
+      <AsyncForm
+        cancel={onClose}
+        submitLabel="Create issue"
+        onSubmit={async (form) => {
+          const result = await api<Issue>(`/projects/${project.id}/issues`, {
+            method: "POST",
+            csrf: session.csrfToken,
+            headers: { "Idempotency-Key": idempotencyKey },
+            body: { ...issueFields(form), status: field(form, "status") },
+          });
+          onCreated(result);
+        }}
+      >
+        <IssueFields />
+        <Field label="Status">
+          <select name="status" defaultValue={status}>
+            {statuses.map((value) => (
+              <option key={value} value={value}>
+                {statusLabels[value]}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </AsyncForm>
+    </Dialog>
+  );
+}
+
+function IssueDetail({
+  issueId,
+  session,
+  project,
+  editable,
+  onClose,
+  onChange,
+  onTransition,
+  busy,
+  moveError,
+}: {
+  issueId: string;
+  session: Session;
+  project: Project;
+  editable: boolean;
+  onClose: () => void;
+  onChange: (issue: Issue) => void;
+  onTransition: (issue: Issue, status: Status) => void;
+  busy: boolean;
+  moveError: unknown;
+}) {
+  const [editingVersion, setEditingVersion] = useState<number>();
+  const query = useQuery({
+    queryKey: ["issue", session.user.id, project.id, issueId],
+    queryFn: async () => {
+      const issue = await api<Issue>(`/issues/${issueId}`);
+      if (issue.projectId !== project.id)
+        throw new Error("This issue is unavailable in this project.");
+      return issue;
+    },
+  });
+  const issue = query.data;
+
+  return (
+    <Dialog
+      title={query.isError ? "Issue" : (issue?.key ?? "Issue")}
+      onClose={onClose}
+      drawer
+    >
+      {query.isPending && <p role="status">Loading issue…</p>}
+      <ErrorNote error={query.error} />
+      {!query.isError && issue && (
+        <>
+          {editingVersion ? (
+            <AsyncForm
+              submitLabel="Save changes"
+              cancel={() => setEditingVersion(undefined)}
+              onSubmit={async (form) => {
+                try {
+                  const updated = await api<Issue>(`/issues/${issue.id}`, {
+                    method: "PATCH",
+                    csrf: session.csrfToken,
+                    headers: { "If-Match": `"${editingVersion}"` },
+                    body: issueFields(form),
+                  });
+                  onChange(updated);
+                  setEditingVersion(undefined);
+                } catch (error) {
+                  if (error instanceof RequestError && error.status === 412)
+                    await query.refetch();
+                  throw error;
+                }
+              }}
+            >
+              <IssueFields issue={issue} />
+            </AsyncForm>
+          ) : (
+            <>
+              <div className="detail-heading">
+                <span className="type-name">{typeLabels[issue.type]}</span>
+                <h3>{issue.title}</h3>
+                {editable && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => setEditingVersion(issue.version)}
+                  >
+                    Edit issue
+                  </button>
+                )}
+              </div>
+              <dl className="detail-properties">
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    {editable ? (
+                      <details className="status-menu">
+                        <summary aria-label="Issue status">
+                          <StatusPill value={issue.status} />
+                          <ChevronDown size={15} aria-hidden="true" />
+                        </summary>
+                        <div className="status-options">
+                          {statuses
+                            .filter((value) => value !== issue.status)
+                            .map((value) => (
+                              <button
+                                key={value}
+                                type="button"
+                                className="utility-link"
+                                disabled={busy}
+                                onClick={(event) => {
+                                  const menu =
+                                    event.currentTarget.closest("details");
+                                  if (menu) {
+                                    menu.open = false;
+                                    menu.querySelector("summary")?.focus();
+                                  }
+                                  onTransition(issue, value);
+                                }}
+                              >
+                                <StatusPill value={value} />
+                              </button>
+                            ))}
+                        </div>
+                      </details>
+                    ) : (
+                      <StatusPill value={issue.status} />
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Priority</dt>
+                  <dd>
+                    <PriorityLabel value={issue.priority} />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Due date</dt>
+                  <dd>{issue.dueDate ? printDate(issue.dueDate) : "None"}</dd>
+                </div>
+                <div>
+                  <dt>Reporter</dt>
+                  <dd>
+                    <Avatar name={issue.reporter} />
+                    {issue.reporter}
+                  </dd>
+                </div>
+              </dl>
+              <ErrorNote error={moveError} />
+              <div className="detail-description">
+                <h4>Description</h4>
+                <p>{issue.description || "No description yet."}</p>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+export function Issues({
+  project,
+  session,
+  search,
+  update,
+  creating,
+  setCreating,
+}: {
+  project: Project;
+  session: Session;
+  search: Search;
+  update: (change: Partial<Search>) => void;
+  creating?: Status;
+  setCreating: (value?: Status) => void;
+}) {
+  const [dragging, setDragging] = useState<Issue>();
+  const [dropAt, setDropAt] = useState<Status>();
+  const client = useQueryClient();
+  const filters = useMemo(
+    () => ({
+      q: search.q,
+      status: search.status,
+      priority: search.priority,
+      sort: search.sort,
+    }),
+    [search.q, search.status, search.priority, search.sort],
+  );
+  const issuePrefix = ["issues", session.user.id, project.id] as const;
+  const queryKey = [...issuePrefix, filters];
+  const query = useInfiniteQuery({
+    queryKey,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams();
+      for (const [name, value] of Object.entries({
+        ...filters,
+        cursor: pageParam,
+      })) {
+        if (value) params.set(name, value);
+      }
+      return api<Page<Issue>>(`/projects/${project.id}/issues?${params}`);
+    },
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const activeFilters = Boolean(search.q || search.status || search.priority);
+  const accessDenied =
+    query.error instanceof RequestError &&
+    [401, 403, 404].includes(query.error.status);
+  const editable = project.role !== "viewer";
+  const issueKey = (id: string) => ["issue", session.user.id, project.id, id];
+  const save = (item: Issue) => {
+    client.setQueryData(issueKey(item.id), item);
+    void client.invalidateQueries({ queryKey: issuePrefix });
+  };
+  const move = useMutation({
+    mutationFn: ({ issue, to }: { issue: Issue; to: Status }) =>
+      api<Issue>(`/issues/${issue.id}/transition`, {
+        method: "POST",
+        csrf: session.csrfToken,
+        headers: { "If-Match": `"${issue.version}"` },
+        body: { status: to },
+      }),
+    onMutate: async ({ issue, to }) => {
+      await client.cancelQueries({ queryKey });
+      await client.cancelQueries({ queryKey: issueKey(issue.id) });
+      const previous = client.getQueryData<InfiniteData<Page<Issue>>>(queryKey);
+      const detail = client.getQueryData<Issue>(issueKey(issue.id));
+      if (previous)
+        client.setQueryData<InfiniteData<Page<Issue>>>(queryKey, {
+          ...previous,
+          pages: previous.pages.map((page) => ({
+            ...page,
+            items: page.items.map((item) =>
+              item.id === issue.id ? { ...item, status: to } : item,
+            ),
+          })),
+        });
+      if (detail)
+        client.setQueryData(issueKey(issue.id), { ...detail, status: to });
+      return { previous, detail };
+    },
+    onError: (_error, { issue }, previous) => {
+      if (previous?.previous) client.setQueryData(queryKey, previous.previous);
+      if (previous?.detail)
+        client.setQueryData(issueKey(issue.id), previous.detail);
+      void client.invalidateQueries({ queryKey: issueKey(issue.id) });
+      void client.invalidateQueries({ queryKey: issuePrefix });
+    },
+    onSuccess: save,
+  });
+
+  function finishDrag() {
+    setDragging(undefined);
+    setDropAt(undefined);
+  }
+  function transition(issue: Issue, to: Status) {
+    if (editable && !move.isPending && issue.status !== to)
+      move.mutate({ issue, to });
+  }
+
+  return (
+    <>
+      <div className="view-tools">
+        <div className="filters">
+          <label className="filter-control">
+            <ListFilter size={16} aria-hidden="true" />
+            <span className="sr-only">Filter by status</span>
+            <select
+              value={search.status ?? ""}
+              onChange={(event) =>
+                update({
+                  status: (event.target.value || undefined) as
+                    Status | undefined,
+                })
+              }
+            >
+              <option value="">All statuses</option>
+              {statuses.map((value) => (
+                <option key={value} value={value}>
+                  {statusLabels[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="filter-control">
+            <Flag size={15} aria-hidden="true" />
+            <span className="sr-only">Filter by priority</span>
+            <select
+              value={search.priority ?? ""}
+              onChange={(event) =>
+                update({
+                  priority: (event.target.value || undefined) as
+                    Priority | undefined,
+                })
+              }
+            >
+              <option value="">All priorities</option>
+              {priorities.map((value) => (
+                <option key={value} value={value}>
+                  {priorityLabels[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {activeFilters && (
+            <button
+              className="button text-button filter-clear"
+              onClick={() =>
+                update({ q: undefined, status: undefined, priority: undefined })
+              }
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+        <label className="filter-control sort-control">
+          <span className="sr-only">Sort by</span>
+          <select
+            value={search.sort ?? "newest"}
+            onChange={(event) =>
+              update({
+                sort: event.target.value === "oldest" ? "oldest" : undefined,
+              })
+            }
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </label>
+      </div>
+      <div className="content-area">
+        {!search.issue && <ErrorNote error={move.error} />}
+        {query.isPending ? (
+          <p role="status" className="loading">
+            Loading issues…
+          </p>
+        ) : accessDenied || (query.isError && !query.data) ? (
+          <ErrorNote error={query.error} />
+        ) : items.length === 0 && (activeFilters || search.view === "list") ? (
+          <Empty
+            icon={
+              activeFilters ? <SearchX size={24} /> : <ListTodo size={24} />
+            }
+            title={activeFilters ? "No matching issues" : "No issues yet"}
+          >
+            <p>
+              {activeFilters
+                ? "Try changing your search or filters."
+                : "Issues in this project appear here."}
+            </p>
+            {!activeFilters && editable && (
+              <button
+                className="button secondary"
+                onClick={() => setCreating("todo")}
+              >
+                <Plus size={16} />
+                New issue
+              </button>
+            )}
+          </Empty>
+        ) : search.view === "list" ? (
+          <div className="table-wrap">
+            <table className="issue-table">
+              <thead>
+                <tr>
+                  <th scope="col">Issue</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">Due date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => {
+                  const Icon = typeIcons[item.type];
+                  return (
+                    <tr key={item.id}>
+                      <td>
+                        <button
+                          type="button"
+                          className="table-issue"
+                          onClick={() => {
+                            move.reset();
+                            update({ issue: item.id });
+                          }}
+                        >
+                          <span className="issue-key">
+                            <Icon
+                              aria-label={typeLabels[item.type]}
+                              size={16}
+                            />
+                            <bdi>{item.key}</bdi>
+                          </span>
+                          <span>{item.title}</span>
+                        </button>
+                      </td>
+                      <td>
+                        <StatusPill value={item.status} />
+                      </td>
+                      <td>
+                        <PriorityLabel value={item.priority} />
+                      </td>
+                      <td>{item.dueDate ? printDate(item.dueDate) : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="board" aria-label="Issue board">
+            {statuses
+              .filter((status) => !search.status || status === search.status)
+              .map((status) => {
+                const column = items.filter((item) => item.status === status);
+                const Icon = statusIcons[status];
+                return (
+                  <section
+                    key={status}
+                    aria-label={statusLabels[status]}
+                    className={`board-column ${status} ${dropAt === status ? "drop-target" : ""}`}
+                    onDragOver={(event) => {
+                      if (
+                        dragging &&
+                        dragging.status !== status &&
+                        !search.status &&
+                        !move.isPending
+                      ) {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                        setDropAt(status);
+                      }
+                    }}
+                    onDragLeave={(event) => {
+                      if (
+                        !event.currentTarget.contains(
+                          event.relatedTarget as Node | null,
+                        )
+                      )
+                        setDropAt(undefined);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      if (dragging) transition(dragging, status);
+                      finishDrag();
+                    }}
+                  >
+                    <header className="column-header">
+                      <Icon size={18} aria-hidden="true" />
+                      <h2>{statusLabels[status]}</h2>
+                      <span
+                        className="column-count"
+                        aria-label={`${column.length} loaded issues`}
+                      >
+                        {column.length}
+                      </span>
+                      {editable && (
+                        <button
+                          className="icon-button"
+                          aria-label={`Add issue to ${statusLabels[status]}`}
+                          onClick={() => setCreating(status)}
+                        >
+                          <Plus size={17} />
+                        </button>
+                      )}
+                    </header>
+                    <div className="column-body">
+                      {column.map((item) => (
+                        <IssueCard
+                          key={item.id}
+                          item={item}
+                          onOpen={() => {
+                            move.reset();
+                            update({ issue: item.id });
+                          }}
+                          onDragEnd={finishDrag}
+                          onDragStart={
+                            editable && !move.isPending && !search.status
+                              ? (event) => {
+                                  setDragging(item);
+                                  event.dataTransfer.effectAllowed = "move";
+                                  event.dataTransfer.setData(
+                                    "text/plain",
+                                    item.key,
+                                  );
+                                }
+                              : undefined
+                          }
+                        />
+                      ))}
+                      {!column.length && (
+                        <p className="column-empty">
+                          <CircleEllipsis size={19} aria-hidden="true" />
+                          No issues
+                        </p>
+                      )}
+                    </div>
+                  </section>
+                );
+              })}
+          </div>
+        )}
+        {!accessDenied && query.isError && query.data && (
+          <ErrorNote error={query.error} />
+        )}
+        {!accessDenied && query.hasNextPage && (
+          <div className="pagination">
+            <button
+              className="button secondary"
+              disabled={query.isFetchingNextPage}
+              onClick={() => void query.fetchNextPage()}
+            >
+              {query.isFetchingNextPage ? "Loading…" : "Load more issues"}
+            </button>
+          </div>
+        )}
+        {move.isSuccess && (
+          <p className="sr-only" role="status">
+            {move.data.key} moved to {statusLabels[move.data.status]}.
+          </p>
+        )}
+      </div>
+      {creating && editable && !accessDenied && (
+        <NewIssue
+          project={project}
+          session={session}
+          status={creating}
+          onClose={() => setCreating()}
+          onCreated={(item) => {
+            save(item);
+            setCreating();
+            update({ issue: item.id });
+          }}
+        />
+      )}
+      {search.issue && !accessDenied && (
+        <IssueDetail
+          key={search.issue}
+          issueId={search.issue}
+          session={session}
+          project={project}
+          editable={editable}
+          onClose={() => {
+            move.reset();
+            update({ issue: undefined });
+          }}
+          onChange={save}
+          onTransition={transition}
+          busy={move.isPending}
+          moveError={move.error}
+        />
+      )}
+    </>
+  );
+}

@@ -1,0 +1,287 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { randomUUID } from "node:crypto";
+import {
+  admin,
+  client,
+  enrollTestAdmin,
+  expectStatus,
+  identifier,
+  testPassword,
+} from "./fixture.mjs";
+
+test("CLI enrollment, protected sessions, scoped roles, and durable issue changes", async () => {
+  enrollTestAdmin();
+  enrollTestAdmin();
+  const anon = client();
+  const owner = client();
+  const guest = client();
+  const foreign = client();
+  const uid = identifier();
+  const member = {
+    username: `reader-${uid}`,
+    displayName: "Test Reader",
+    email: `reader-${uid}@example.test`,
+    password: testPassword(),
+  };
+
+  expectStatus(await anon.request("/health/ready"), 200);
+  expectStatus(await anon.request("/auth/me"), 401);
+  expectStatus(
+    await anon.request("/auth/login", {
+      method: "POST",
+      body: admin,
+      requestOrigin: "http://example.test",
+    }),
+    403,
+  );
+  const enrolled = await owner.request("/auth/login", {
+    method: "POST",
+    body: { ...admin, username: admin.username.toUpperCase() },
+  });
+  expectStatus(enrolled, 200);
+  assert.match(enrolled.response.headers.get("set-cookie"), /HttpOnly/);
+  assert.match(enrolled.response.headers.get("set-cookie"), /SameSite=Strict/);
+  assert.equal(enrolled.response.headers.get("cache-control"), "no-store");
+  assert.ok(enrolled.data.user.isAdmin);
+  expectStatus(
+    await owner.request("/auth/me", {
+      headers: { authorization: "Bearer unknown" },
+    }),
+    401,
+  );
+  expectStatus(
+    await owner.request("/admin/users", {
+      method: "POST",
+      body: member,
+      withCsrf: false,
+    }),
+    403,
+  );
+  expectStatus(
+    await owner.request("/admin/users", {
+      method: "POST",
+      body: { ...member, isAdmin: true },
+    }),
+    400,
+  );
+  const account = expectStatus(
+    await owner.request("/admin/users", { method: "POST", body: member }),
+    201,
+  );
+  assert.equal(account.mustChangePassword, true);
+  assert.equal("password" in account, false);
+
+  const workspace = expectStatus(
+    await owner.request("/workspaces", {
+      method: "POST",
+      body: { name: "Engineering", slug: `eng-${uid}` },
+    }),
+    201,
+  );
+  const projectsUrl = `/workspaces/${workspace.id}/projects`;
+  const project = expectStatus(
+    await owner.request(projectsUrl, {
+      method: "POST",
+      body: { name: "Platform", key: `P${uid}` },
+    }),
+    201,
+  );
+  const hidden = expectStatus(
+    await owner.request(projectsUrl, {
+      method: "POST",
+      body: { name: "Hidden", key: `H${uid}` },
+    }),
+    201,
+  );
+  const projectUrl = `/projects/${project.id}`;
+
+  const originalLogin = expectStatus(
+    await guest.request("/auth/login", {
+      method: "POST",
+      body: memberLogin(member),
+    }),
+    200,
+  );
+  assert.equal(originalLogin.user.mustChangePassword, true);
+  expectStatus(await guest.request("/workspaces"), 403);
+  const oldCookie = guest.cookie();
+  const changed = expectStatus(
+    await guest.request("/auth/password/change", {
+      method: "POST",
+      body: { currentPassword: member.password, newPassword: testPassword() },
+    }),
+    200,
+  );
+  assert.equal(changed.user.mustChangePassword, false);
+  assert.notEqual(oldCookie, guest.cookie());
+  expectStatus(
+    await anon.request("/auth/me", { headers: { cookie: oldCookie } }),
+    401,
+  );
+  assert.deepEqual(expectStatus(await guest.request("/workspaces"), 200), []);
+  expectStatus(await guest.request(projectUrl), 404);
+
+  const access = { username: member.username, role: "viewer" };
+  expectStatus(
+    await owner.request(`${projectUrl}/members`, {
+      method: "POST",
+      body: access,
+    }),
+    404,
+  );
+  expectStatus(
+    await owner.request(`/workspaces/${workspace.id}/members`, {
+      method: "POST",
+      body: { username: member.username },
+    }),
+    201,
+  );
+  assert.deepEqual(expectStatus(await guest.request(projectsUrl), 200), []);
+  expectStatus(
+    await owner.request(`${projectUrl}/members`, {
+      method: "POST",
+      body: access,
+    }),
+    201,
+  );
+  assert.equal(
+    expectStatus(await guest.request(projectUrl), 200).role,
+    "viewer",
+  );
+  expectStatus(await guest.request(`/projects/${hidden.id}/issues`), 404);
+  expectStatus(await guest.request("/admin/audit"), 403);
+
+  const body = {
+    title: "Handle reconnect",
+    description: "Preserve work across restarts",
+    type: "bug",
+    dueDate: "2026-11-28",
+  };
+  const headers = { "idempotency-key": randomUUID() };
+  expectStatus(
+    await owner.request(`${projectUrl}/issues`, { method: "POST", body }),
+    400,
+  );
+  expectStatus(
+    await guest.request(`${projectUrl}/issues`, {
+      method: "POST",
+      body,
+      headers,
+    }),
+    403,
+  );
+  const created = expectStatus(
+    await owner.request(`${projectUrl}/issues`, {
+      method: "POST",
+      body,
+      headers,
+    }),
+    201,
+  );
+  assert.equal(created.key, `${project.key}-1`);
+  assert.equal(created.dueDate, body.dueDate);
+  const repeated = expectStatus(
+    await owner.request(`${projectUrl}/issues`, {
+      method: "POST",
+      body,
+      headers,
+    }),
+    201,
+  );
+  assert.equal(repeated.id, created.id);
+  expectStatus(
+    await owner.request(`${projectUrl}/issues`, {
+      method: "POST",
+      body: { ...body, title: "Different title" },
+      headers,
+    }),
+    409,
+  );
+
+  const issueUrl = `/issues/${created.id}`;
+  const matching = expectStatus(
+    await guest.request(`${projectUrl}/issues?q=RECONNECT`),
+    200,
+  );
+  assert.deepEqual(
+    matching.items.map((issue) => issue.id),
+    [created.id],
+  );
+  assert.deepEqual(
+    expectStatus(await guest.request(`${projectUrl}/issues?status=done`), 200)
+      .items,
+    [],
+  );
+  expectStatus(await foreign.request(issueUrl), 401);
+  expectStatus(
+    await guest.request(issueUrl, {
+      method: "PATCH",
+      headers: { "if-match": '"1"' },
+      body: { title: "Forbidden" },
+    }),
+    403,
+  );
+  expectStatus(
+    await owner.request(issueUrl, {
+      method: "PATCH",
+      body: { title: "No version" },
+    }),
+    428,
+  );
+
+  expectStatus(
+    await owner.request(`${projectUrl}/members`, {
+      method: "POST",
+      body: { ...access, role: "contributor" },
+    }),
+    201,
+  );
+  const competing = await Promise.all([
+    guest.request(`${issueUrl}/transition`, {
+      method: "POST",
+      headers: { "if-match": '"1"' },
+      body: { status: "in_progress" },
+    }),
+    owner.request(`${issueUrl}/transition`, {
+      method: "POST",
+      headers: { "if-match": '"1"' },
+      body: { status: "done" },
+    }),
+  ]);
+  assert.deepEqual(
+    competing.map(({ response }) => response.status).sort(),
+    [200, 412],
+  );
+  const latest = expectStatus(await guest.request(issueUrl), 200);
+  assert.equal(latest.version, 2);
+  const updated = expectStatus(
+    await guest.request(issueUrl, {
+      method: "PATCH",
+      headers: { "if-match": '"2"' },
+      body: { title: "Reconnect cleanly" },
+    }),
+    200,
+  );
+  assert.equal(updated.version, 3);
+  assert.equal(updated.status, latest.status);
+  assert.equal(updated.dueDate, created.dueDate);
+
+  expectStatus(
+    await owner.request(`/workspaces/${workspace.id}/members/${account.id}`, {
+      method: "DELETE",
+    }),
+    200,
+  );
+  expectStatus(await guest.request(issueUrl), 404);
+  expectStatus(await guest.request(`${projectUrl}/issues`), 404);
+  assert.deepEqual(expectStatus(await guest.request("/workspaces"), 200), []);
+  const audit = expectStatus(await owner.request("/admin/audit"), 200);
+  assert.ok(audit.some(({ action }) => action === "workspace.member_remove"));
+  expectStatus(await guest.request("/auth/logout", { method: "POST" }), 200);
+  expectStatus(await guest.request("/auth/me"), 401);
+});
+
+function memberLogin(member) {
+  return { username: member.username, password: member.password };
+}

@@ -1,0 +1,171 @@
+import { z } from "zod";
+
+export const uuid = z.uuid();
+export const username = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9][a-z0-9._-]{2,31}$/);
+export const password = z
+  .string()
+  .min(12)
+  .max(256)
+  .refine(
+    (value) => !value.includes("\0"),
+    "Use a password without null characters.",
+  );
+const title = z.string().trim().min(1).max(180);
+const slug = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .max(48);
+export const status = z.enum(["todo", "in_progress", "done"]);
+export const priority = z.enum(["urgent", "high", "normal", "low"]);
+export const issueType = z.enum(["task", "bug", "story"]);
+export const projectRole = z.enum(["admin", "contributor", "viewer"]);
+export const issueOrder = z.enum(["newest", "oldest"]);
+export const loginInput = z.strictObject({
+  username,
+  password: z.string().min(1).max(256),
+});
+export const passwordInput = z.strictObject({
+  currentPassword: z.string().min(1).max(256),
+  newPassword: password,
+});
+export const userInput = z.strictObject({
+  username,
+  email: z.email().trim().max(254).toLowerCase(),
+  displayName: z.string().trim().min(1).max(80),
+  password,
+});
+export const workspaceInput = z.strictObject({ name: title, slug });
+export const workspaceMemberInput = z.strictObject({ username });
+export const projectInput = z.strictObject({
+  name: title,
+  key: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z][A-Z0-9]{1,9}$/),
+  description: z.string().trim().max(500).default(""),
+});
+export const projectMemberInput = z.strictObject({
+  username,
+  role: projectRole,
+});
+const issueFields = {
+  title,
+  description: z.string().trim().max(12000),
+  priority,
+  type: issueType,
+  dueDate: z.iso
+    .date()
+    .refine((value) => !value.startsWith("0000-"))
+    .nullable(),
+};
+export const createIssueInput = z.strictObject({
+  title,
+  description: issueFields.description.default(""),
+  priority: priority.default("normal"),
+  type: issueType.default("task"),
+  dueDate: issueFields.dueDate.default(null),
+  status: status.default("todo"),
+});
+export const editIssueInput = z
+  .strictObject(issueFields)
+  .partial()
+  .refine((value) => Object.keys(value).length > 0);
+export const transitionInput = z.strictObject({ status });
+export const issueQuery = z.strictObject({
+  q: z.string().trim().max(120).default(""),
+  status: status.optional(),
+  priority: priority.optional(),
+  sort: issueOrder.default("newest"),
+  cursor: z
+    .string()
+    .regex(/^[\w-]{1,150}$/)
+    .optional(),
+});
+export type IssueQuery = z.infer<typeof issueQuery>;
+export type CreateIssue = z.infer<typeof createIssueInput>;
+export type EditIssue = z.infer<typeof editIssueInput>;
+
+export const statuses = status.options;
+export const statusLabels = {
+  todo: "To do",
+  in_progress: "In progress",
+  done: "Done",
+} satisfies Record<Status, string>;
+export const priorities = priority.options;
+export const priorityLabels = {
+  urgent: "Urgent",
+  high: "High",
+  normal: "Normal",
+  low: "Low",
+} satisfies Record<Priority, string>;
+export const issueTypes = issueType.options;
+export const typeLabels = {
+  task: "Task",
+  bug: "Bug",
+  story: "Story",
+} satisfies Record<IssueType, string>;
+
+export type Status = z.infer<typeof status>;
+export type Priority = z.infer<typeof priority>;
+export type IssueType = z.infer<typeof issueType>;
+export type ProjectRole = z.infer<typeof projectRole>;
+export type User = {
+  id: string;
+  username: string;
+  displayName: string;
+  isAdmin: boolean;
+  mustChangePassword: boolean;
+};
+export type Session = { user: User; csrfToken: string };
+export type Workspace = {
+  id: string;
+  name: string;
+  slug: string;
+  role: "admin" | "member";
+};
+export type Project = {
+  id: string;
+  workspaceId: string;
+  name: string;
+  key: string;
+  description: string;
+  role: ProjectRole;
+};
+export type Issue = {
+  id: string;
+  projectId: string;
+  key: string;
+  number: number;
+  title: string;
+  description: string;
+  status: Status;
+  priority: Priority;
+  type: IssueType;
+  dueDate: string | null;
+  reporter: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+};
+export type Page<T> = { items: T[]; nextCursor: string | null };
+export type Member = {
+  id: string;
+  username: string;
+  displayName: string;
+  role: string;
+};
+export type Account = User & { email: string };
+export type AuditEvent = {
+  id: string;
+  action: string;
+  actor: string | null;
+  source: string;
+  createdAt: string;
+};

@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  argon2: true
+  esbuild: true
+  sharp: false
+minimumReleaseAgeExclude:
+  - "@axe-core/playwright@4.14.1"
+  - "@nestjs/common@11.2.12"
+  - "@nestjs/core@11.2.12"
+  - "@nestjs/platform-fastify@11.2.12"
+  - "@types/node@24.19.3"
+  - "@types/react@19.3.2"
+  - lucide-react@1.80.0
