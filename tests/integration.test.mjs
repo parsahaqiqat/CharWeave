@@ -82,6 +82,29 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
     }),
     201,
   );
+  const teamsUrl = `/workspaces/${workspace.id}/teams`;
+  const team = expectStatus(
+    await owner.request(teamsUrl, {
+      method: "POST",
+      body: { name: "Delivery" },
+    }),
+    201,
+  );
+  const teamUrl = `${teamsUrl}/${team.id}`;
+  expectStatus(
+    await owner.request(teamsUrl, {
+      method: "POST",
+      body: { name: "delivery" },
+    }),
+    409,
+  );
+  const addToTeam = (actor, username, role) =>
+    actor.request(`${teamUrl}/members`, {
+      method: "POST",
+      body: { username, role },
+    });
+  expectStatus(await addToTeam(owner, member.username, "member"), 404);
+  expectStatus(await anon.request(teamUrl), 401);
   const projectsUrl = `/workspaces/${workspace.id}/projects`;
   const project = expectStatus(
     await owner.request(projectsUrl, {
@@ -145,6 +168,36 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
       body: { username: member.username },
     }),
     201,
+  );
+  expectStatus(await guest.request(teamUrl), 403);
+  expectStatus(await addToTeam(guest, member.username, "lead"), 403);
+  expectStatus(await addToTeam(owner, admin.username, "lead"), 201);
+  expectStatus(await addToTeam(owner, member.username, "lead"), 201);
+  assert.deepEqual(
+    expectStatus(await owner.request(teamUrl), 200).members.map(
+      ({ username, role }) => ({ username, role }),
+    ),
+    [
+      { username: member.username, role: "lead" },
+      { username: admin.username, role: "member" },
+    ],
+  );
+  expectStatus(
+    await owner.request(teamUrl, {
+      method: "PATCH",
+      body: { name: "Product delivery" },
+    }),
+    200,
+  );
+  assert.equal(
+    expectStatus(await owner.request(teamsUrl), 200)[0].name,
+    "Product delivery",
+  );
+  expectStatus(
+    await owner.request(`${teamUrl}/members/${enrolled.data.user.id}`, {
+      method: "DELETE",
+    }),
+    200,
   );
   assert.deepEqual(expectStatus(await guest.request(projectsUrl), 200), []);
   expectStatus(
@@ -346,6 +399,7 @@ test("CLI enrollment, protected sessions, scoped roles, and durable issue change
     }),
     200,
   );
+  assert.deepEqual(expectStatus(await owner.request(teamUrl), 200).members, []);
   expectStatus(await guest.request(issueUrl), 404);
   expectStatus(await guest.request(`${projectUrl}/issues`), 404);
   assert.deepEqual(expectStatus(await guest.request("/workspaces"), 200), []);

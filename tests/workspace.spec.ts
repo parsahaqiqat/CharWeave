@@ -58,6 +58,20 @@ test("signed-in users create and move issues across board and list views", async
   await expect(
     page.getByRole("heading", { name: "No projects yet" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
+  const teams = page.getByRole("dialog", { name: "Workspace teams" });
+  await teams.getByLabel("Team name").fill("Product delivery");
+  await teams.getByRole("button", { name: "Create team" }).click();
+  await teams.getByLabel("Username").fill(admin.username);
+  await teams.getByLabel("Team role").selectOption("lead");
+  await teams.getByRole("button", { name: "Save member" }).click();
+  await expect(teams.getByText("@test-admin", { exact: true })).toBeVisible();
+  await teams.getByLabel("Team name").fill("Platform delivery");
+  await teams.getByRole("button", { name: "Save name" }).click();
+  await expect(
+    teams.getByRole("option", { name: "Platform delivery" }),
+  ).toBeAttached();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Create project" }).click();
   await page.getByLabel("Project name").fill(project);
   await page.getByLabel("Project key").fill(key);

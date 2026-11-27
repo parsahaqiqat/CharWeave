@@ -4,7 +4,7 @@ CharWeave is Chartaab’s self-hosted workspace for tracking project work. Give 
 
 ![CharWeave board with sample work in Planning, In progress, and Done](docs/images/board.png)
 
-CharWeave is in active development. The current build supports private projects, issue tracking, local user administration, and single-host deployment. Teams, attachments, sprints, custom roles, and other features are still planned. See the [implementation status](docs/implementation-status.md) before choosing it for company use.
+CharWeave is in active development. The current build supports private projects, issue tracking, local user administration, and single-host deployment. Attachments, sprints, custom roles, and other features are still planned. See the [implementation status](docs/implementation-status.md) before choosing it for company use.
 
 ## Get started locally
 
@@ -33,7 +33,9 @@ If port 8080 is occupied, set `CHARWEAVE_PORT=18090` in a local `.env` file or c
 
 In **Administration → Accounts → New account**, create a local account and set a temporary password. Enable sign-in immediately or activate the account later from its account page. The user must change the temporary password before accessing work.
 
-Add the person through **Workspace members**, then open the project’s **Access** dialog and grant one of these roles:
+Add the person through **Workspace members**. Open **Teams** to create a team, add workspace members, or designate a lead. Assigning a new lead makes the previous lead a member.
+
+Open the project’s **Access** dialog to grant one of these roles. Team membership does not grant project access.
 
 | Project role  | What the person can do                                                       |
 | ------------- | ---------------------------------------------------------------------------- |

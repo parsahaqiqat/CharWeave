@@ -14,6 +14,9 @@ import type {
   Project,
   ProjectRole,
   StatusCategory,
+  Team,
+  TeamDetails,
+  TeamRole,
   User,
   Workspace,
 } from "@charweave/contracts";
@@ -90,6 +93,16 @@ async function requireBoardColumn(
       "Choose a status from this project’s board.",
       400,
     );
+}
+
+async function getTeam(db: Executor, workspaceId: string, teamId: string) {
+  const team = await one<Team>(
+    db,
+    sql`SELECT id, name FROM teams
+    WHERE workspace_id = ${workspaceId} AND id = ${teamId}`,
+  );
+  if (!team) throw notFound();
+  return team;
 }
 
 async function lockWorkspace(
@@ -308,6 +321,123 @@ export class Work {
         scope.requestId,
       );
       return project;
+    });
+  }
+
+  listTeams(id: string, user: User) {
+    return this.withWorkspace(id, user, false, (db, workspace) => {
+      if (workspace.role !== "admin") throw forbidden();
+      return rows<Team>(
+        db,
+        sql`SELECT id, name FROM teams
+        WHERE workspace_id = ${id} ORDER BY lower(name), id`,
+      );
+    });
+  }
+
+  teamDetails(id: string, teamId: string, user: User) {
+    return this.withWorkspace<TeamDetails>(
+      id,
+      user,
+      false,
+      async (db, workspace) => {
+        if (workspace.role !== "admin") throw forbidden();
+        const team = await getTeam(db, id, teamId);
+        const members = await rows<Member>(
+          db,
+          sql`SELECT u.id, u.username,
+        u.display_name AS "displayName", m.role FROM team_members m
+        JOIN users u ON u.id = m.user_id
+        WHERE m.workspace_id = ${id} AND m.team_id = ${teamId}
+        ORDER BY m.role, u.username`,
+        );
+        return { ...team, members };
+      },
+    );
+  }
+
+  saveTeam(id: string, scope: Scope, name: string, teamId?: string) {
+    return this.withWorkspace(id, scope.user, true, async (db, workspace) => {
+      if (workspace.role !== "admin") throw forbidden();
+      if (teamId) await getTeam(db, id, teamId);
+      const duplicate = await one(
+        db,
+        sql`SELECT id FROM teams
+        WHERE workspace_id = ${id} AND lower(name) = lower(${name})
+          AND ${teamId ? sql`id <> ${teamId}` : sql`true`}`,
+      );
+      if (duplicate) throw conflict("A team with that name already exists.");
+      const team = await one<Team>(
+        db,
+        teamId
+          ? sql`UPDATE teams SET name = ${name} WHERE workspace_id = ${id} AND id = ${teamId} RETURNING id, name`
+          : sql`INSERT INTO teams (workspace_id, name) VALUES (${id}, ${name}) RETURNING id, name`,
+      );
+      if (!team) throw notFound();
+      await audit(
+        db,
+        teamId ? "team.rename" : "team.create",
+        team.id,
+        scope.user.id,
+        scope.requestId,
+      );
+      return team;
+    });
+  }
+
+  saveTeamMember(
+    id: string,
+    teamId: string,
+    scope: Scope,
+    username: string,
+    role: TeamRole,
+  ) {
+    return this.withWorkspace(id, scope.user, true, async (db, workspace) => {
+      if (workspace.role !== "admin") throw forbidden();
+      await getTeam(db, id, teamId);
+      const member = await one<Member>(
+        db,
+        sql`SELECT u.id, u.username,
+        u.display_name AS "displayName", ${role}::text AS role FROM workspace_members m
+        JOIN users u ON u.id = m.user_id WHERE m.workspace_id = ${id} AND u.username = ${username}
+          AND u.state IN ('active', 'provisioned')`,
+      );
+      if (!member) throw notFound();
+      if (role === "lead")
+        await db.execute(sql`UPDATE team_members SET role = 'member'
+        WHERE workspace_id = ${id} AND team_id = ${teamId} AND role = 'lead' AND user_id <> ${member.id}`);
+      await db.execute(sql`INSERT INTO team_members (workspace_id, team_id, user_id, role)
+        VALUES (${id}, ${teamId}, ${member.id}, ${role})
+        ON CONFLICT (team_id, user_id) DO UPDATE SET role = EXCLUDED.role`);
+      await audit(
+        db,
+        "team.member_set",
+        teamId,
+        scope.user.id,
+        scope.requestId,
+      );
+      return member;
+    });
+  }
+
+  removeTeamMember(id: string, teamId: string, memberId: string, scope: Scope) {
+    return this.withWorkspace(id, scope.user, true, async (db, workspace) => {
+      if (workspace.role !== "admin") throw forbidden();
+      const removed = await one(
+        db,
+        sql`DELETE FROM team_members
+        WHERE workspace_id = ${id} AND team_id = ${teamId} AND user_id = ${memberId}
+        RETURNING user_id`,
+      );
+      if (!removed) throw notFound();
+      await audit(
+        db,
+        "team.member_remove",
+        teamId,
+        scope.user.id,
+        scope.requestId,
+      );
+      return null;
     });
   }
 

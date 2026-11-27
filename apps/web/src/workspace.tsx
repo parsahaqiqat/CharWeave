@@ -29,6 +29,7 @@ import type {
 import { Administration, Members } from "./administration";
 import { api, RequestError, sessionKey } from "./api";
 import { Issues } from "./issues";
+import { Teams } from "./teams";
 import { Login } from "./login";
 import { MfaEnrollmentForm, RecoveryCodes, RequiredMfa } from "./mfa";
 import { rootRoute } from "./navigation";
@@ -60,6 +61,7 @@ function WorkspaceShell({
     | "workspace"
     | "project"
     | "workspaceMembers"
+    | "workspaceTeams"
     | "projectMembers"
     | "password"
     | "mfa"
@@ -291,6 +293,15 @@ function WorkspaceShell({
             >
               <Users size={17} />
               Workspace members
+            </button>
+          )}
+          {workspace?.role === "admin" && (
+            <button
+              className="utility-link"
+              onClick={() => setDialog("workspaceTeams")}
+            >
+              <Users size={17} aria-hidden="true" />
+              Teams
             </button>
           )}
           {session.user.isAdmin && (
@@ -596,6 +607,14 @@ function WorkspaceShell({
       )}
       {dialog === "workspaceMembers" && workspace && (
         <Members location={workspace} session={session} close={close} />
+      )}
+      {dialog === "workspaceTeams" && workspace && (
+        <Teams
+          key={workspace.id}
+          workspace={workspace}
+          session={session}
+          close={close}
+        />
       )}
       {dialog === "projectMembers" && project && (
         <Members location={project} session={session} close={close} />

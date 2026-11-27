@@ -93,6 +93,22 @@ export const accountStates = z.enum([
 ]);
 export type AccountState = z.infer<typeof accountStates>;
 export type EditAccount = z.infer<typeof editAccountInput>;
+export const teamInput = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .refine((value) => !value.includes("\0")),
+});
+export const teamMemberInput = z.strictObject({
+  username,
+  role: z.enum(["lead", "member"]),
+});
+export type TeamRole = z.infer<typeof teamMemberInput>["role"];
+export type Team = { id: string; name: string };
+export type TeamDetails = Team & { members: Member[] };
+
 export const workspaceInput = z.strictObject({ name: title, slug });
 export const workspaceMemberInput = z.strictObject({ username });
 export const projectInput = z.strictObject({

@@ -31,6 +31,8 @@ import {
   renameBoardColumnInput,
   statusId,
   transitionInput,
+  teamInput,
+  teamMemberInput,
   userInput,
   uuid,
   workspaceInput,
@@ -436,6 +438,107 @@ export class WorkController {
         ),
       );
     });
+  }
+
+  @Get("workspaces/:id/teams")
+  listTeams(@Req() request: FastifyRequest, @Param("id") id: string) {
+    return this.accounts.runAs(request, { write: false }, async ({ user }) =>
+      respond(request, await this.work.listTeams(parse(uuid, id), user)),
+    );
+  }
+
+  @Post("workspaces/:id/teams")
+  createTeam(
+    @Req() request: FastifyRequest,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    return this.accounts.runAs(request, { write: true }, async ({ user }) =>
+      respond(
+        request,
+        await this.work.saveTeam(
+          parse(uuid, id),
+          { user, requestId: request.id },
+          parse(teamInput, body).name,
+        ),
+      ),
+    );
+  }
+
+  @Get("workspaces/:id/teams/:teamId")
+  teamDetails(
+    @Req() request: FastifyRequest,
+    @Param("id") id: string,
+    @Param("teamId") teamId: string,
+  ) {
+    return this.accounts.runAs(request, { write: false }, async ({ user }) =>
+      respond(
+        request,
+        await this.work.teamDetails(parse(uuid, id), parse(uuid, teamId), user),
+      ),
+    );
+  }
+
+  @Patch("workspaces/:id/teams/:teamId")
+  renameTeam(
+    @Req() request: FastifyRequest,
+    @Param("id") id: string,
+    @Param("teamId") teamId: string,
+    @Body() body: unknown,
+  ) {
+    return this.accounts.runAs(request, { write: true }, async ({ user }) =>
+      respond(
+        request,
+        await this.work.saveTeam(
+          parse(uuid, id),
+          { user, requestId: request.id },
+          parse(teamInput, body).name,
+          parse(uuid, teamId),
+        ),
+      ),
+    );
+  }
+
+  @Post("workspaces/:id/teams/:teamId/members")
+  saveTeamMember(
+    @Req() request: FastifyRequest,
+    @Param("id") id: string,
+    @Param("teamId") teamId: string,
+    @Body() body: unknown,
+  ) {
+    return this.accounts.runAs(request, { write: true }, async ({ user }) => {
+      const { username, role } = parse(teamMemberInput, body);
+      return respond(
+        request,
+        await this.work.saveTeamMember(
+          parse(uuid, id),
+          parse(uuid, teamId),
+          { user, requestId: request.id },
+          username,
+          role,
+        ),
+      );
+    });
+  }
+
+  @Delete("workspaces/:id/teams/:teamId/members/:memberId")
+  removeTeamMember(
+    @Req() request: FastifyRequest,
+    @Param("id") id: string,
+    @Param("teamId") teamId: string,
+    @Param("memberId") memberId: string,
+  ) {
+    return this.accounts.runAs(request, { write: true }, async ({ user }) =>
+      respond(
+        request,
+        await this.work.removeTeamMember(
+          parse(uuid, id),
+          parse(uuid, teamId),
+          parse(uuid, memberId),
+          { user, requestId: request.id },
+        ),
+      ),
+    );
   }
 
   @Get("workspaces/:id/projects")
