@@ -296,7 +296,7 @@ test("implemented screens use the bundled theme and fit desktop and mobile", asy
   }
 });
 
-test("HTTPS requires an authenticator before the workspace is shown", async ({
+test("HTTPS offers optional authenticator setup in the account menu", async ({
   browser,
   baseURL,
 }) => {
@@ -314,16 +314,24 @@ test("HTTPS requires an authenticator before the workspace is shown", async ({
       page.getByRole("heading", { name: "Sign in to CharWeave" }),
     ).toBeVisible({ timeout: 12000 });
     await logIn(page, admin.username, admin.password);
+    await page.getByRole("button", { name: "Administration" }).click();
+    await expect(page.getByRole("table", { name: "Accounts" })).toBeVisible();
+    await page.locator("summary[aria-label='Account menu']").click();
+    await page
+      .getByRole("button", { name: "Set up two-factor authentication" })
+      .click();
     await expect(
-      page.getByRole("heading", { name: "Set up two-factor authentication" }),
+      page.getByRole("dialog", { name: "Set up two-factor authentication" }),
     ).toBeVisible();
-    await audit(page, "mfa-required");
+    await audit(page, "mfa-opt-in");
     await page
       .getByLabel("Current password", { exact: true })
       .fill(admin.password);
     await page.getByRole("button", { name: "Get setup key" }).click();
     await expect(page.getByLabel("Authenticator code")).toBeVisible();
-    await audit(page, "mfa-required-setup");
+    await audit(page, "mfa-opt-in-setup");
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page.getByRole("table", { name: "Accounts" })).toBeVisible();
   } finally {
     await context.close();
   }

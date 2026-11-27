@@ -72,7 +72,7 @@ docker compose -f compose.yaml -f compose.server.yaml up --build -d --wait
 docker compose -f compose.yaml -f compose.server.yaml exec api charweave admin create --username admin --email admin@example.org
 ```
 
-Replace the example hostname and email. Open the HTTPS address for your hostname. Before accessing the workspace or administration screens, installation administrators must enroll a time-based authenticator. Save the one-time recovery codes offline.
+Replace the example hostname and email. Open the HTTPS address for your hostname. An authenticator is optional for every account, including administrators. To enable it, choose **Account menu → Set up two-factor authentication** and save the one-time recovery codes offline. Once enabled, sign-in requires an authenticator or recovery code. To turn it off, use the account menu and confirm your password and a code.
 
 Only the gateway publishes host ports. PostgreSQL runs inside Compose on a private Docker network. Keep the original project name, configuration, and named volumes across restarts and upgrades.
 

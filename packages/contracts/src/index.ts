@@ -35,6 +35,7 @@ export const mfaCode = z
 export const mfaEnrollInput = z.strictObject({
   password: z.string().min(1).max(256),
 });
+export const mfaDisableInput = mfaEnrollInput.extend({ code: mfaCode });
 export const mfaVerifyInput = z.strictObject({
   code: z
     .string()
@@ -220,7 +221,6 @@ export type User = {
 export type Session = {
   user: User;
   csrfToken: string;
-  mfaEnrollmentRequired: boolean;
   mfaEnabled: boolean;
 };
 export type MfaEnrollment = { secret: string };

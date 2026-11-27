@@ -31,7 +31,7 @@ import { api, RequestError, sessionKey } from "./api";
 import { Issues } from "./issues";
 import { Teams } from "./teams";
 import { Login } from "./login";
-import { MfaEnrollmentForm, RecoveryCodes, RequiredMfa } from "./mfa";
+import { MfaEnrollmentForm, RecoveryCodes } from "./mfa";
 import { rootRoute } from "./navigation";
 import type { Search } from "./navigation";
 import {
@@ -384,19 +384,22 @@ function WorkspaceShell({
                   <LogOut size={16} />
                   Sign out
                 </button>
-                {!session.mfaEnabled && (
-                  <button
-                    className="utility-link"
-                    onClick={(event) => {
-                      const menu = event.currentTarget.closest("details");
-                      if (menu) menu.open = false;
-                      setDialog("mfa");
-                    }}
-                  >
-                    <Shield size={16} />
-                    Set up two-factor authentication
-                  </button>
-                )}
+                <button
+                  className="utility-link"
+                  onClick={(event) => {
+                    const menu = event.currentTarget.closest("details");
+                    if (menu) {
+                      menu.open = false;
+                      menu.querySelector("summary")?.focus();
+                    }
+                    setDialog("mfa");
+                  }}
+                >
+                  <Shield size={16} />
+                  {session.mfaEnabled
+                    ? "Turn off two-factor authentication"
+                    : "Set up two-factor authentication"}
+                </button>
                 <ErrorNote error={logoutError} />
               </div>
             </details>
@@ -619,7 +622,44 @@ function WorkspaceShell({
       {dialog === "projectMembers" && project && (
         <Members location={project} session={session} close={close} />
       )}
-      {dialog === "mfa" && (
+      {dialog === "mfa" && session.mfaEnabled && (
+        <Dialog title="Turn off two-factor authentication" onClose={close}>
+          <AsyncForm
+            submitLabel="Turn off"
+            cancel={close}
+            onSubmit={async (form) => {
+              const updated = await api<Session>("/auth/mfa/disable", {
+                method: "POST",
+                csrf: session.csrfToken,
+                body: {
+                  password: field(form, "current-password"),
+                  code: field(form, "code"),
+                },
+              });
+              onSession(updated);
+              close();
+            }}
+          >
+            <p>
+              Confirm your password and a code. This also signs you out on other
+              devices and invalidates your recovery codes.
+            </p>
+            <PasswordField
+              label="Current password"
+              autoComplete="current-password"
+            />
+            <Field label="Authenticator or recovery code">
+              <input
+                name="code"
+                required
+                autoComplete="one-time-code"
+                maxLength={24}
+              />
+            </Field>
+          </AsyncForm>
+        </Dialog>
+      )}
+      {dialog === "mfa" && !session.mfaEnabled && (
         <Dialog title="Set up two-factor authentication" onClose={close}>
           <MfaEnrollmentForm
             session={session}
@@ -753,18 +793,6 @@ export function App() {
         />
       </main>
     );
-  if (
-    session.data?.mfaEnrollmentRequired &&
-    !session.data.user.mustChangePassword
-  ) {
-    return (
-      <RequiredMfa
-        session={session.data}
-        onComplete={onMfaComplete}
-        onLogout={() => void logout().catch(() => session.refetch())}
-      />
-    );
-  }
   if (!session.data || session.data.user.mustChangePassword) {
     return (
       <Login

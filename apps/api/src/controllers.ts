@@ -23,6 +23,7 @@ import {
   editIssueInput,
   issueQuery,
   loginInput,
+  mfaDisableInput,
   mfaEnrollInput,
   mfaVerifyInput,
   passwordInput,
@@ -156,6 +157,20 @@ export class AuthController {
         request,
         parse(mfaEnrollInput, body).password,
       ),
+    );
+  }
+
+  @Post("mfa/disable")
+  @HttpCode(200)
+  async disableMfa(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Body() body: unknown,
+  ) {
+    const { password, code } = parse(mfaDisableInput, body);
+    return respond(
+      request,
+      await this.accounts.disableMfa(request, reply, password, code),
     );
   }
 

@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
 import type {
   MfaConfirmation,
   MfaEnrollment,
   Session,
 } from "@charweave/contracts";
 import { api } from "./api";
-import { AsyncForm, Brand, Dialog, Field, field, PasswordField } from "./ui";
+import { AsyncForm, Dialog, Field, field, PasswordField } from "./ui";
 
 export function MfaEnrollmentForm({
   session,
@@ -78,31 +77,6 @@ export function MfaEnrollmentForm({
         Get a new setup key
       </button>
     </AsyncForm>
-  );
-}
-
-export function RequiredMfa({
-  session,
-  onComplete,
-  onLogout,
-}: {
-  session: Session;
-  onComplete: (result: MfaConfirmation) => void;
-  onLogout: () => void;
-}) {
-  return (
-    <main className="bootstrap-screen mfa-page">
-      <Brand />
-      <div className="mfa-panel">
-        <ShieldCheck className="auth-icon" size={24} aria-hidden="true" />
-        <h1>Set up two-factor authentication</h1>
-        <p>Server administrators need an authenticator app to continue.</p>
-        <MfaEnrollmentForm session={session} onComplete={onComplete} />
-        <button className="button text-button" onClick={onLogout}>
-          Sign out
-        </button>
-      </div>
-    </main>
   );
 }
 

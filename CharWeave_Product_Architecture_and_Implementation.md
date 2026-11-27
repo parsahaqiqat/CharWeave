@@ -112,7 +112,7 @@ Sources: [ClickUp core capabilities](https://help.clickup.com/hc/en-us/articles/
 | ACC-01 | Local login | Unique normalized username, password, secure sessions, logout/revoke, password change |
 | ACC-02 | CLI bootstrap | Create first installation admin interactively; safe repeat/recovery; no shared credentials |
 | ACC-03 | User lifecycle | Create, activate, suspend, reactivate, reset temporary password, archive, transfer responsibilities |
-| ACC-04 | Security | TOTP MFA with recovery codes; require MFA for administrators on corporate profile |
+| ACC-04 | Security | Optional TOTP MFA with recovery codes for all accounts |
 | ORG-01 | Workspaces | Create/archive, default timezone/locale, member and team administration |
 | ORG-02 | Teams | Nested membership not initially supported; one person may join multiple teams; team lead |
 | ORG-03 | Roles | Custom roles from permission catalogue, workspace/project/team/user grants, effective-access inspection |
@@ -251,7 +251,7 @@ For automation accept a protected `--password-stdin` mode only on explicitly aut
 
 ### 5.2 Admin web tutorial
 
-1. Sign in using initial credentials; enroll MFA, save recovery codes offline, set organization name and timezone. If MFA required, block privileged operations until enrollment finishes.
+1. Sign in using initial credentials. Enable MFA from the account menu if desired and save the recovery codes offline. Set the organization name and timezone.
 2. Create a workspace (e.g. Engineering); choose default privacy = private; create teams Platform, Product, QA.
 3. Create local users: username, display name, email, temporary password entered or cryptographically generated, expiry and must-change flag. Never show password after creation. Provide initial credentials through a secure out-of-band channel; do not email plaintext passwords.
 4. Assign users to workspace and teams. Create custom roles from the permission catalogue and bind them to team or user at workspace/project scope. Inspect effective permissions before saving. Limit grants to delegable rights.

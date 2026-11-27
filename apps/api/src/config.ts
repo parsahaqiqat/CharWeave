@@ -16,6 +16,3 @@ export function publicOrigin() {
   }
   return url.origin;
 }
-
-export const requiresAdminMfa = () =>
-  process.env.CW_DEPLOYMENT_PROFILE === "server";

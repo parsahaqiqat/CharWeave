@@ -87,7 +87,9 @@ export function client() {
     const newCookie = response.headers.get("set-cookie");
     if (newCookie) cookie = newCookie.split(";", 1)[0];
     const payload = await response.json();
-    if (payload.data?.csrfToken) setCsrf(payload.data.csrfToken);
+    const updatedCsrf =
+      payload.data?.csrfToken ?? payload.data?.session?.csrfToken;
+    if (updatedCsrf) setCsrf(updatedCsrf);
     return { response, ...payload };
   }
   return { request, cookie: () => cookie };

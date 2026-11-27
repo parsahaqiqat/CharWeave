@@ -9,7 +9,7 @@ import {
 } from "./fixture.mjs";
 import { authenticatorCode } from "./totp.mjs";
 
-test("HTTPS enforces administrator MFA and rejects reuse of authenticator and recovery codes", async () => {
+test("HTTPS allows password-only access until enrollment and rejects reused MFA codes", async () => {
   assert.match(origin, /^https:\/\/localhost:\d+$/);
   const redirected = await fetch(process.env.CW_TEST_HTTP_ORIGIN, {
     redirect: "manual",
@@ -23,9 +23,7 @@ test("HTTPS enforces administrator MFA and rejects reuse of authenticator and re
     method: "POST",
     body: admin,
   });
-  const limited = expectStatus(passwordOnly, 200);
-  assert.equal(limited.mfaEnrollmentRequired, true);
-  assert.equal(limited.mfaEnabled, false);
+  assert.equal(expectStatus(passwordOnly, 200).mfaEnabled, false);
   assert.match(
     passwordOnly.response.headers.get("set-cookie"),
     /^__Host-cw_session=/,
@@ -35,8 +33,8 @@ test("HTTPS enforces administrator MFA and rejects reuse of authenticator and re
     passwordOnly.response.headers.get("strict-transport-security"),
     /max-age=/,
   );
-  expectStatus(await owner.request("/admin/users"), 403);
-  expectStatus(await owner.request("/workspaces"), 403);
+  expectStatus(await owner.request("/admin/users"), 200);
+  expectStatus(await owner.request("/workspaces"), 200);
   expectStatus(
     await owner.request("/auth/mfa/enroll", {
       method: "POST",
@@ -59,7 +57,6 @@ test("HTTPS enforces administrator MFA and rejects reuse of authenticator and re
     200,
   );
   assert.equal(confirmed.session.mfaEnabled, true);
-  assert.equal(confirmed.session.mfaEnrollmentRequired, false);
   assert.equal(new Set(confirmed.recoveryCodes).size, 10);
   expectStatus(await owner.request("/admin/users"), 200);
   assert.equal(
@@ -96,5 +93,30 @@ test("HTTPS enforces administrator MFA and rejects reuse of authenticator and re
       body: { ...admin, code: codeOnce },
     }),
     401,
+  );
+
+  expectStatus(
+    await owner.request("/auth/mfa/disable", {
+      method: "POST",
+      body: { password: admin.password, code: codeOnce },
+    }),
+    401,
+  );
+  const disabled = expectStatus(
+    await owner.request("/auth/mfa/disable", {
+      method: "POST",
+      body: { password: admin.password, code: confirmed.recoveryCodes[1] },
+    }),
+    200,
+  );
+  assert.equal(disabled.mfaEnabled, false);
+  expectStatus(await other.request("/auth/me"), 401);
+  expectStatus(await owner.request("/admin/users"), 200);
+  assert.equal(
+    expectStatus(
+      await other.request("/auth/login", { method: "POST", body: admin }),
+      200,
+    ).mfaEnabled,
+    false,
   );
 });

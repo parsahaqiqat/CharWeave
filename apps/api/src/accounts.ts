@@ -19,7 +19,7 @@ import {
   notFound,
   unauthorized,
 } from "./http.js";
-import { publicOrigin, requiresAdminMfa } from "./config.js";
+import { publicOrigin } from "./config.js";
 import { Mfa } from "./mfa.js";
 import { Store } from "./store.js";
 
@@ -222,14 +222,12 @@ export class Accounts {
   private async newSession(db: Executor, user: User, mfaEnabled: boolean) {
     const token = randomToken();
     const csrfToken = randomToken();
-    const mfaEnrollmentRequired =
-      user.isAdmin && requiresAdminMfa() && !mfaEnabled;
     const maxAge = user.isAdmin || user.mustChangePassword ? day : day * 7;
     await db.execute(sql`INSERT INTO sessions (token_digest, user_id, csrf_token, expires_at, mfa_verified)
       VALUES (${digest(token)}, ${user.id}, ${csrfToken}, now() + ${maxAge} * interval '1 second', ${mfaEnabled})`);
     return {
       token,
-      session: { user, csrfToken, mfaEnabled, mfaEnrollmentRequired },
+      session: { user, csrfToken, mfaEnabled },
       maxAge,
     };
   }
@@ -329,15 +327,6 @@ export class Accounts {
         403,
       );
     }
-    const mfaEnrollmentRequired =
-      row.isAdmin && requiresAdminMfa() && !row.verified;
-    if (!options.limited && mfaEnrollmentRequired) {
-      throw new ApiError(
-        "MFA_ENROLLMENT_REQUIRED",
-        "Set up two-factor authentication to continue.",
-        403,
-      );
-    }
     if (row.touch && options.touch !== false) {
       await this.store.db.execute(
         sql`UPDATE sessions SET last_seen_at = now() WHERE token_digest = ${digest(token)}`,
@@ -350,7 +339,7 @@ export class Accounts {
       enabled,
       ...user
     } = row;
-    return { user, csrfToken, mfaEnabled: enabled, mfaEnrollmentRequired };
+    return { user, csrfToken, mfaEnabled: enabled };
   }
 
   runAs<T>(
@@ -511,6 +500,50 @@ export class Accounts {
       session: this.sendSession(reply, result.session),
       recoveryCodes: result.recoveryCodes,
     };
+  }
+
+  async disableMfa(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    password: string,
+    code: string,
+  ) {
+    const result = await this.runAs(
+      request,
+      { write: true, exclusive: true },
+      async ({ user, mfaEnabled }) => {
+        if (!mfaEnabled)
+          throw conflict("Two-factor authentication is already off.");
+        const db = this.store.db;
+        const credential = await one<{ hash: string }>(
+          db,
+          sql`SELECT password_hash AS hash FROM credentials WHERE user_id = ${user.id}`,
+        );
+        const attempt = `mfa-disable:${user.id}`;
+        if (!(await this.verifyPassword(attempt, password, credential?.hash))) {
+          throw new ApiError(
+            "INVALID_CREDENTIALS",
+            "The current password is incorrect.",
+            401,
+          );
+        }
+        const factor = await this.mfa.factor(db, user.id);
+        if (!factor?.enabled)
+          throw conflict("Two-factor authentication is already off.");
+        await this.mfa.authenticate(db, user.id, factor, code);
+        await db.execute(
+          sql`DELETE FROM mfa_factors WHERE user_id = ${user.id}`,
+        );
+        await db.execute(sql`DELETE FROM sessions WHERE user_id = ${user.id}`);
+        await db.execute(
+          sql`UPDATE users SET revision = revision + 1 WHERE id = ${user.id}`,
+        );
+        await audit(db, "account.mfa_disable", user.id, user.id, request.id);
+        this.attempts.delete(attempt);
+        return this.newSession(db, user, false);
+      },
+    );
+    return this.sendSession(reply, result);
   }
 
   private checkMfaEligibility(user: User) {

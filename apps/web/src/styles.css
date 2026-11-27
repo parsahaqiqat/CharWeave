@@ -1504,22 +1504,6 @@ a {
   margin-block-start: var(--space-3);
 }
 
-.mfa-page {
-  align-content: start;
-  padding: var(--space-8) var(--space-4);
-}
-.mfa-panel {
-  inline-size: min(100%, 480px);
-  display: grid;
-  gap: var(--space-4);
-  margin-block-start: var(--space-12);
-}
-.mfa-panel h1 {
-  font-size: var(--size-title-2);
-}
-.mfa-panel .auth-icon {
-  padding: var(--space-3);
-}
 .setup-key,
 .recovery-codes {
   display: block;

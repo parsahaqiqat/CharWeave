@@ -123,6 +123,7 @@ const auditNames: Record<string, string> = {
   "account.reactivate": "Account reactivated",
   "account.archive": "Account archived",
   "account.reset_password": "Temporary password assigned",
+  "account.mfa_disable": "Two-factor authentication turned off",
   "account.mfa_enroll": "Two-factor authentication enabled",
   "account.reset_mfa": "Two-factor authentication reset",
   "account.revoke_sessions": "Account sessions revoked",
