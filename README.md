@@ -8,18 +8,35 @@ CharWeave is in active development. The current build supports private projects,
 
 ## Get started locally
 
-You need Git, Docker Engine or Docker Desktop, and Docker Compose 2.24.4 or later. The host needs internet access to build the images from pinned base images and packages.
+You need Git, Docker Engine or Docker Desktop, and Docker Compose 2.24.4 or later. Start Docker and confirm that `docker compose version` runs. The host needs internet access to download the pinned images and dependencies. Docker builds the frontend and backend and starts PostgreSQL as part of the stack.
 
-```sh
-git clone https://github.com/parsahaqiqat/CharWeave.git
-cd CharWeave
-docker compose up --build -d --wait
-docker compose exec api charweave admin create --username admin --email admin@example.org
-```
+1. Clone with a GitHub account that has access to the private repository.
 
-The repository is private, so use a GitHub account with access when cloning. Replace the example email with the administrator’s email. At the hidden prompts, enter and confirm a unique password of at least 12 characters. Then open [http://localhost:8080](http://localhost:8080) and sign in.
+   ```sh
+   git clone https://github.com/parsahaqiqat/CharWeave.git
+   cd CharWeave
+   ```
 
-If port 8080 is occupied, set `CHARWEAVE_PORT=18090` in a local `.env` file or choose another free port. Run Compose again and open the matching `http://localhost:<port>` address. The local profile binds to loopback. Use the HTTPS profile below to give other people access.
+2. Build the images and start the services.
+
+   ```sh
+   docker compose up --build -d --wait
+   docker compose ps
+   ```
+
+   The gateway, API, worker, and database should show as healthy. Bootstrap and migration run automatically and exit when complete. To build images separately, run `docker compose build` before `docker compose up -d --wait`.
+
+   If port 8080 is occupied, set `CHARWEAVE_PORT=18090` in a local `.env` file or choose another free port. Run the startup command again and use the matching address below.
+
+3. Create the first administrator once for this installation. Replace the example email.
+
+   ```sh
+   docker compose exec api charweave admin create --username admin --email admin@example.org
+   ```
+
+   Enter and confirm a unique password of at least 12 characters at the hidden prompts.
+
+4. Open [http://localhost:8080](http://localhost:8080), or the port you chose, and sign in. The local profile is reachable on this machine. Use the HTTPS server profile below to share the installation with other people.
 
 ## Your first project
 
@@ -131,4 +148,4 @@ See the [product architecture](CharWeave_Product_Architecture_and_Implementation
 
 ## Licensing
 
-The application license is pending an owner decision. Contact the repository owner about redistribution or reuse. The bundled fonts carry their own notices in [packages/ui/tokens](packages/ui/tokens).
+The original CharWeave application code is licensed under [Apache-2.0](LICENSE). See the [NOTICE](NOTICE) for the scope, including the separate status of the bundled Chartaab design assets and screenshots. The bundled fonts carry their own licenses in [packages/ui/tokens](packages/ui/tokens).

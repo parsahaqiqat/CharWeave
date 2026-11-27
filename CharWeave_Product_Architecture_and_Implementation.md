@@ -1052,7 +1052,7 @@ Pull request: frozen install, lint/typecheck/format, unit tests, PostgreSQL inte
 
 ### 22.2 Governance and licensing
 
-Propose AGPL-3.0-or-later for network-accessible application if Chartaab wants hosted modifications shared under copyleft; Apache-2.0 if adoption/permissive corporate embedding is higher priority. Choose with founders/legal review before publishing; no legal conclusion about compatibility from this document. Review each dependency, font, icon, design token/asset and integration license; maintain notices and SBOM. Do not publish private Chartaab design assets without authorization. Core feature set must remain usable without payment or proprietary SaaS; optional support/hosting/commercial services can be separate. Publish `SECURITY.md` with private vulnerability reporting, supported release policy, disclosure process and response expectations; `CONTRIBUTING.md`, code of conduct, maintainer ownership, architecture ADRs, issue templates and roadmap. Protect release branches, require reviews for authz/migration/bootstrap, sign releases, avoid collecting user data by default. Document naming and trademark policy; project name availability not cleared.
+The original application code, build configuration and documentation text use [Apache-2.0](LICENSE). The [NOTICE](NOTICE) identifies separately licensed and reserved assets. Review each dependency, font, icon, design token/asset and integration license; maintain notices and SBOM. Do not publish private Chartaab design assets without authorization. Core feature set must remain usable without payment or proprietary SaaS; optional support/hosting/commercial services can be separate. Publish `SECURITY.md` with private vulnerability reporting, supported release policy, disclosure process and response expectations; `CONTRIBUTING.md`, code of conduct, maintainer ownership, architecture ADRs, issue templates and roadmap. Protect release branches, require reviews for authz/migration/bootstrap, sign releases, avoid collecting user data by default. Document naming and trademark policy; project name availability not cleared.
 
 ### 22.3 README introduction (suggested)
 
@@ -1079,7 +1079,7 @@ The feature benchmark used official documentation rather than a plan-by-plan mar
 | Decision | Proposed default | Validation required |
 |---|---|---|
 | Product identity | CharWeave by Chartaab | Trademark/repository/package name and brand review |
-| License | AGPL or Apache-2.0 | Founder/legal decision, dependencies and design asset licenses |
+| License | Apache-2.0 for the original application | Review dependencies and asset redistribution rights before publishing release bundles |
 | Organization isolation | One organization per installation, multiple workspaces | Confirm customer separation expectations; separate installs for hard boundary |
 | Design token source | Approved bundled Chartaab theme | Confirm asset redistribution permission and accessibility |
 | Database/queue | PostgreSQL + durable jobs/outbox | Benchmark expected throughput, verify lock/retry semantics |
