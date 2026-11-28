@@ -17,6 +17,7 @@ import {
   WorkController,
 } from "./controllers.js";
 import { ApiError } from "./http.js";
+import { McpController } from "./mcp.js";
 import { Mfa } from "./mfa.js";
 import { Store } from "./store.js";
 import { Work } from "./work.js";
@@ -96,6 +97,7 @@ class Errors implements ExceptionFilter {
     AuthController,
     HealthController,
     WorkController,
+    McpController,
   ],
   providers: [Accounts, Mfa, Store, Work],
 })

@@ -98,6 +98,24 @@ test("signed-in users create and move issues across board and list views", async
     page.getByRole("region", { name: "Ready for review", exact: true }),
   ).toBeVisible();
 
+  await page.getByLabel("Account menu").click();
+  await page.getByRole("button", { name: "MCP connections" }).click();
+  const connections = page.getByRole("dialog", { name: "MCP connections" });
+  await connections.getByLabel("Connection name").fill("Read-only board");
+  await connections
+    .getByRole("checkbox", { name: "Read board columns" })
+    .check();
+  await connections.getByRole("button", { name: "Create connection" }).click();
+  await expect(connections.getByText(/Connection created/)).toBeVisible();
+  await connections
+    .getByRole("button", { name: "Revoke Read-only board" })
+    .click();
+  await expect(
+    connections.getByRole("button", { name: "Revoke Read-only board" }),
+  ).toHaveCount(0);
+  await expect(connections.getByLabel("Connection token")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
   await page.getByRole("button", { name: "New issue", exact: true }).click();
   await page
     .getByLabel("Title", { exact: true })

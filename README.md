@@ -62,6 +62,10 @@ Open the project’s **Access** dialog to grant one of these roles. Team members
 
 Each project requires its own grant. Installation administrators see a project when they have a project grant. Deactivating an account blocks sign-in and revokes its sessions. Reactivation restores the grants still assigned to the account. Assign another active project administrator before deactivating the sole administrator of a project. Account and access changes are recorded in the administration audit log.
 
+## Connect a model client
+
+Use **Account menu → MCP connections** to grant selected actions on a project. The [MCP connection guide](docs/mcp.md) covers Docker deployment, client settings, permission choices, and the base prompt.
+
 ## Deploy on a server
 
 Point a DNS hostname at the host and allow inbound TCP ports 80 and 443 for Caddy’s certificate validation and HTTPS traffic. From the repository checkout on the server:

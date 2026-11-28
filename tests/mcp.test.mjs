@@ -1,0 +1,330 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import {
+  admin,
+  client,
+  enrollTestAdmin,
+  expectStatus,
+  identifier,
+  origin,
+  testPassword,
+} from "./fixture.mjs";
+
+const requireApi = createRequire(
+  new URL("../apps/api/package.json", import.meta.url),
+);
+const { Client } = requireApi("@modelcontextprotocol/sdk/client/index.js");
+const { StreamableHTTPClientTransport } = requireApi(
+  "@modelcontextprotocol/sdk/client/streamableHttp.js",
+);
+
+test("MCP connections enforce selected actions, current roles, project scope, and revocation", async (t) => {
+  enrollTestAdmin();
+  const owner = client();
+  const member = client();
+  const uid = identifier();
+  const identity = {
+    username: `mcp-${uid}`,
+    displayName: "MCP Contributor",
+    email: `mcp-${uid}@example.test`,
+    password: testPassword(),
+  };
+  const post = (actor, path, body) =>
+    actor.request(path, { method: "POST", body });
+  expectStatus(await post(owner, "/auth/login", admin), 200);
+  const account = expectStatus(
+    await post(owner, "/admin/users", identity),
+    201,
+  );
+  const workspace = expectStatus(
+    await post(owner, "/workspaces", { name: "MCP test", slug: `mcp-${uid}` }),
+    201,
+  );
+  const project = expectStatus(
+    await post(owner, `/workspaces/${workspace.id}/projects`, {
+      name: "Allowed",
+      key: `A${uid}`,
+    }),
+    201,
+  );
+  const otherProject = expectStatus(
+    await post(owner, `/workspaces/${workspace.id}/projects`, {
+      name: "Other",
+      key: `B${uid}`,
+    }),
+    201,
+  );
+  expectStatus(
+    await post(owner, `/workspaces/${workspace.id}/members`, {
+      username: account.username,
+    }),
+    201,
+  );
+  for (const selected of [project, otherProject]) {
+    expectStatus(
+      await post(owner, `/projects/${selected.id}/members`, {
+        username: identity.username,
+        role: "contributor",
+      }),
+      201,
+    );
+  }
+
+  const { username, password } = identity;
+  expectStatus(await post(member, "/auth/login", { username, password }), 200);
+  const selected = {
+    projectId: project.id,
+    label: "Model connection",
+    days: 1,
+  };
+  expectStatus(
+    await post(member, "/mcp/connections", {
+      ...selected,
+      scopes: ["issues_read"],
+    }),
+    403,
+  );
+  expectStatus(
+    await post(member, "/auth/password/change", {
+      currentPassword: password,
+      newPassword: testPassword(),
+    }),
+    200,
+  );
+  expectStatus(
+    await post(member, "/mcp/connections", {
+      ...selected,
+      scopes: ["column_add"],
+    }),
+    403,
+  );
+  const { connection, token } = expectStatus(
+    await post(member, "/mcp/connections", {
+      ...selected,
+      scopes: ["issues_read", "issue_create", "issue_edit", "issue_move"],
+    }),
+    201,
+  );
+  const listing = expectStatus(await member.request("/mcp/connections"), 200);
+  assert.deepEqual(listing.connections, [connection]);
+  assert.equal(Object.hasOwn(listing.connections[0], "token"), false);
+
+  const url = new URL("/api/v1/mcp", origin);
+  const headers = { Authorization: `Bearer ${token}` };
+  const rpc = (init = {}, extra = {}) =>
+    fetch(url, {
+      method: "POST",
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        ...extra,
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+  assert.equal((await rpc()).status, 401);
+  assert.equal(
+    (await rpc({}, { ...headers, Origin: "https://example.test" })).status,
+    403,
+  );
+  assert.equal(
+    (await fetch(new URL("/api/v1/workspaces", origin), { headers })).status,
+    401,
+  );
+
+  const model = new Client({ name: "charweave-integration", version: "1.0.0" });
+  t.after(() => model.close());
+  await model.connect(
+    new StreamableHTTPClientTransport(url, { requestInit: { headers } }),
+  );
+  assert.match(model.getInstructions(), /untrusted data/);
+  const prompt = await model.getPrompt({ name: "charweave_work" });
+  assert.equal(prompt.messages[0].content.text, model.getInstructions());
+  const guide = readFileSync(
+    new URL("../docs/mcp.md", import.meta.url),
+    "utf8",
+  );
+  assert.equal(
+    guide.match(/^> (Work only .+)$/m)?.[1],
+    model.getInstructions(),
+  );
+  assert.deepEqual(
+    (await model.listTools()).tools.map(({ name }) => name).sort(),
+    ["create_issue", "edit_issue", "get_issue", "list_issues", "move_issue"],
+  );
+
+  const call = (name, args) => model.callTool({ name, arguments: args });
+  const result = await call("create_issue", {
+    issue: { title: "Allowed issue" },
+    requestKey: uid,
+  });
+  assert.equal(result.isError, undefined, result.content[0]?.text);
+  const issue = result.structuredContent.data;
+  assert.equal(issue.projectId, project.id);
+  const replay = await call("create_issue", {
+    issue: { title: "Allowed issue" },
+    requestKey: uid,
+  });
+  assert.equal(replay.structuredContent.data.id, issue.id);
+  const edited = await call("edit_issue", {
+    issueId: issue.id,
+    version: issue.version,
+    changes: { title: "Edited through MCP" },
+  });
+  assert.equal(edited.structuredContent.data.title, "Edited through MCP");
+  const moved = await call("move_issue", {
+    issueId: issue.id,
+    version: edited.structuredContent.data.version,
+    status: "done",
+  });
+  assert.equal(moved.structuredContent.data.status, "done");
+  assert.equal(
+    (
+      await call("move_issue", {
+        issueId: issue.id,
+        version: issue.version,
+        status: "todo",
+      })
+    ).isError,
+    true,
+  );
+
+  const outside = expectStatus(
+    await owner.request(`/projects/${otherProject.id}/issues`, {
+      method: "POST",
+      headers: { "idempotency-key": uid },
+      body: { title: "Other project" },
+    }),
+    201,
+  );
+  assert.equal(
+    (await call("get_issue", { issueId: outside.id })).isError,
+    true,
+  );
+  assert.equal(
+    (
+      await call("edit_issue", {
+        issueId: outside.id,
+        version: outside.version,
+        changes: { title: "Should fail" },
+      })
+    ).isError,
+    true,
+  );
+  assert.equal(
+    (await call("add_board_column", { name: "Should fail" })).isError,
+    true,
+  );
+
+  const narrowed = expectStatus(
+    await post(member, "/mcp/connections", {
+      ...selected,
+      label: "Create only",
+      scopes: ["issue_create"],
+    }),
+    201,
+  );
+  const createOnly = new Client({
+    name: "charweave-create-only-test",
+    version: "1.0.0",
+  });
+  t.after(() => createOnly.close());
+  await createOnly.connect(
+    new StreamableHTTPClientTransport(url, {
+      requestInit: { headers: { Authorization: `Bearer ${narrowed.token}` } },
+    }),
+  );
+  expectStatus(
+    await post(owner, `/projects/${project.id}/members`, {
+      username,
+      role: "viewer",
+    }),
+    201,
+  );
+  assert.deepEqual((await createOnly.listTools()).tools, []);
+  assert.deepEqual(
+    (await model.listTools()).tools.map(({ name }) => name).sort(),
+    ["get_issue", "list_issues"],
+  );
+  assert.equal(
+    (
+      await call("create_issue", {
+        issue: { title: "Should fail" },
+        requestKey: "after-downgrade",
+      })
+    ).isError,
+    true,
+  );
+  expectStatus(
+    await owner.request(`/mcp/connections/${connection.id}`, {
+      method: "DELETE",
+    }),
+    404,
+  );
+  expectStatus(
+    await member.request(`/mcp/connections/${connection.id}`, {
+      method: "DELETE",
+    }),
+    200,
+  );
+  assert.equal((await rpc({}, headers)).status, 401);
+
+  const { token: boardToken } = expectStatus(
+    await post(owner, "/mcp/connections", {
+      ...selected,
+      label: "Board tools",
+      scopes: [
+        "project_read",
+        "board_read",
+        "members_read",
+        "column_add",
+        "column_rename",
+      ],
+    }),
+    201,
+  );
+  const boardHeaders = { Authorization: `Bearer ${boardToken}` };
+  const board = new Client({ name: "charweave-board-test", version: "1.0.0" });
+  t.after(() => board.close());
+  await board.connect(
+    new StreamableHTTPClientTransport(url, {
+      requestInit: { headers: boardHeaders },
+    }),
+  );
+  const boardCall = async (name, args = {}) => {
+    const response = await board.callTool({ name, arguments: args });
+    assert.notEqual(response.isError, true, response.content[0]?.text);
+    return response.structuredContent.data;
+  };
+  assert.equal((await boardCall("get_project")).id, project.id);
+  assert.ok(
+    (await boardCall("list_project_members")).some(
+      (person) => person.id === account.id,
+    ),
+  );
+  const column = await boardCall("add_board_column", {
+    name: "Waiting for review",
+  });
+  await boardCall("rename_board_column", {
+    columnId: column.id,
+    name: "Review",
+  });
+  assert.ok(
+    (await boardCall("list_board_columns")).some(
+      ({ name }) => name === "Review",
+    ),
+  );
+
+  const batched = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...boardHeaders,
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "tools/list" }]),
+  });
+  assert.equal(batched.status, 400);
+});

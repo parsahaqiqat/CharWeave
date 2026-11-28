@@ -282,3 +282,55 @@ export type AuditEvent = {
   reason: string | null;
   createdAt: string;
 };
+
+export const mcpScopes = {
+  project_read: "Read project details",
+  board_read: "Read board columns",
+  issues_read: "Search, list, and read issues",
+  issue_create: "Create issues",
+  issue_edit: "Edit issue fields",
+  issue_move: "Move issues between columns",
+  column_add: "Add board columns",
+  column_rename: "Rename board columns",
+  members_read: "Read project members",
+} as const;
+
+export type McpScope = keyof typeof mcpScopes;
+const mcScope = z.enum(Object.keys(mcpScopes) as [McpScope, ...McpScope[]]);
+
+export function mcpScopesForRole(role: ProjectRole): McpScope[] {
+  const read = ["project_read", "board_read", "issues_read"] as const;
+  if (role === "viewer") return [...read];
+  const contribute = [
+    ...read,
+    "issue_create",
+    "issue_edit",
+    "issue_move",
+  ] as const;
+  if (role === "contributor") return [...contribute];
+  return [...contribute, "column_add", "column_rename", "members_read"];
+}
+
+export const mcpConnectionInput = z.strictObject({
+  projectId: uuid,
+  label: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine((value) => !value.includes("\0")),
+  scopes: z
+    .array(mcScope)
+    .min(1)
+    .max(Object.keys(mcpScopes).length)
+    .refine((scopes) => new Set(scopes).size === scopes.length),
+  days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(7),
+});
+export type McpConnectionInput = z.infer<typeof mcpConnectionInput>;
+export type McpConnection = {
+  id: string;
+  projectId: string;
+  label: string;
+  scopes: McpScope[];
+  expiresAt: string;
+};

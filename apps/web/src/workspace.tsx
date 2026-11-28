@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   Plus,
+  Plug,
   Search as SearchIcon,
   Shield,
   Users,
@@ -28,6 +29,7 @@ import type {
 } from "@charweave/contracts";
 import { Administration, Members } from "./administration";
 import { api, RequestError, sessionKey } from "./api";
+import { McpConnections } from "./mcp-connections";
 import { Issues } from "./issues";
 import { Teams } from "./teams";
 import { Login } from "./login";
@@ -65,6 +67,7 @@ function WorkspaceShell({
     | "projectMembers"
     | "password"
     | "mfa"
+    | "mcp"
   >();
   const [creatingIssue, setCreatingIssue] = useState<BoardStatus>();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -400,6 +403,20 @@ function WorkspaceShell({
                     ? "Turn off two-factor authentication"
                     : "Set up two-factor authentication"}
                 </button>
+                <button
+                  type="button"
+                  className="utility-link"
+                  onClick={(event) => {
+                    const menu = event.currentTarget.closest("details");
+                    if (menu) {
+                      menu.open = false;
+                      menu.querySelector("summary")?.focus();
+                    }
+                    setDialog("mcp");
+                  }}
+                >
+                  <Plug size={16} aria-hidden="true" /> MCP connections
+                </button>
                 <ErrorNote error={logoutError} />
               </div>
             </details>
@@ -621,6 +638,13 @@ function WorkspaceShell({
       )}
       {dialog === "projectMembers" && project && (
         <Members location={project} session={session} close={close} />
+      )}
+      {dialog === "mcp" && (
+        <McpConnections
+          session={session}
+          initialProject={project?.id}
+          close={close}
+        />
       )}
       {dialog === "mfa" && session.mfaEnabled && (
         <Dialog title="Turn off two-factor authentication" onClose={close}>

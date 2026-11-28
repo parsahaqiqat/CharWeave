@@ -115,6 +115,13 @@ export function Members({
 }
 
 const auditNames: Record<string, string> = {
+  "mcp.connection_create": "MCP connection created",
+  "mcp.connection_revoke": "MCP connection revoked",
+  "mcp.create_issue": "Issue created via MCP",
+  "mcp.edit_issue": "Issue edited via MCP",
+  "mcp.move_issue": "Issue moved via MCP",
+  "mcp.add_board_column": "Board column added via MCP",
+  "mcp.rename_board_column": "Board column renamed via MCP",
   "admin.enroll": "Installation administrator enrolled",
   "account.create": "Account created",
   "account.edit": "Account edited",

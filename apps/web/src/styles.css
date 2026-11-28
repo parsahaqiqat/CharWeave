@@ -1525,3 +1525,10 @@ a {
   max-inline-size: 340px;
   margin-block: var(--space-4);
 }
+
+.mcp-permissions {
+  border: 1px solid var(--cw-border);
+  border-radius: var(--radius-large);
+  padding: var(--space-3);
+  min-inline-size: 0;
+}
