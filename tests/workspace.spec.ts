@@ -24,7 +24,7 @@ test("signed-in users create and move issues across board and list views", async
       errors.push(message.text());
   });
 
-  await page.goto("/");
+  await page.goto("/?mcp=access");
   const setup = await page.request.get("/api/v1/auth/setup");
   expect(setup.ok()).toBeTruthy();
   const { required } = (await setup.json()).data;
@@ -45,9 +45,15 @@ test("signed-in users create and move issues across board and list views", async
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(loginA11y.violations.map(({ id }) => id)).toEqual([]);
+  await expect(
+    page.getByText("Sign in to choose what your model client can access."),
+  ).toBeVisible();
   await page.getByLabel("Username").fill(admin.username);
   await page.getByLabel("Password", { exact: true }).fill(admin.password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  const afterSignIn = page.getByRole("dialog", { name: "MCP connections" });
+  await expect(afterSignIn).toBeVisible();
+  await afterSignIn.getByRole("button", { name: "Close dialog" }).click();
   await page.getByRole("button", { name: "New workspace" }).click();
   await page.getByLabel("Workspace name").fill(workspace);
   await page.getByLabel("Workspace slug").fill(`engineering-${uid}`);

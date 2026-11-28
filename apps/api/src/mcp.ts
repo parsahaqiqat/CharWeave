@@ -76,13 +76,14 @@ export class McpController {
         id: string;
         key: string;
         name: string;
+        workspaceName: string;
         role: ProjectRole;
       }>(
         db,
         sql`
-        SELECT p.id, p.key, p.name, m.role FROM project_members m
-        JOIN projects p ON p.id = m.project_id WHERE m.user_id = ${user.id}
-        ORDER BY p.name, p.key`,
+        SELECT p.id, p.key, p.name, w.name AS "workspaceName", m.role FROM project_members m
+        JOIN projects p ON p.id = m.project_id JOIN workspaces w ON w.id = p.workspace_id
+        WHERE m.user_id = ${user.id} ORDER BY w.name, p.name, p.key`,
       );
       const connections = await rows<McpConnection>(
         db,

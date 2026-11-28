@@ -73,6 +73,7 @@ test("MCP connections enforce selected actions, current roles, project scope, an
   }
 
   const { username, password } = identity;
+  const permanentPassword = testPassword();
   expectStatus(await post(member, "/auth/login", { username, password }), 200);
   const selected = {
     projectId: project.id,
@@ -89,7 +90,7 @@ test("MCP connections enforce selected actions, current roles, project scope, an
   expectStatus(
     await post(member, "/auth/password/change", {
       currentPassword: password,
-      newPassword: testPassword(),
+      newPassword: permanentPassword,
     }),
     200,
   );
@@ -99,6 +100,44 @@ test("MCP connections enforce selected actions, current roles, project scope, an
       scopes: ["column_add"],
     }),
     403,
+  );
+  expectStatus(
+    await owner.request("/mcp/connections", {
+      method: "POST",
+      withCsrf: false,
+      body: { ...selected, scopes: ["issues_read"] },
+    }),
+    403,
+  );
+  expectStatus(
+    await post(member, "/mcp/connections", {
+      ...selected,
+      scopes: [],
+    }),
+    400,
+  );
+  const privateProject = expectStatus(
+    await post(owner, `/workspaces/${workspace.id}/projects`, {
+      name: "No membership",
+      key: `N${uid}`,
+    }),
+    201,
+  );
+  expectStatus(
+    await post(member, "/mcp/connections", {
+      ...selected,
+      projectId: privateProject.id,
+      scopes: ["issues_read"],
+    }),
+    404,
+  );
+  const visibleProjects = expectStatus(
+    await member.request("/mcp/connections"),
+    200,
+  ).projects;
+  assert.deepEqual(
+    new Set(visibleProjects.map(({ id }) => id)),
+    new Set([project.id, otherProject.id]),
   );
   const { connection, token } = expectStatus(
     await post(member, "/mcp/connections", {
@@ -243,6 +282,19 @@ test("MCP connections enforce selected actions, current roles, project scope, an
     }),
     201,
   );
+  for (const scope of [
+    "issue_create",
+    "issue_edit",
+    "issue_move",
+    "column_add",
+    "column_rename",
+    "members_read",
+  ]) {
+    expectStatus(
+      await post(member, "/mcp/connections", { ...selected, scopes: [scope] }),
+      403,
+    );
+  }
   assert.deepEqual((await createOnly.listTools()).tools, []);
   assert.deepEqual(
     (await model.listTools()).tools.map(({ name }) => name).sort(),
@@ -326,5 +378,48 @@ test("MCP connections enforce selected actions, current roles, project scope, an
     },
     body: JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "tools/list" }]),
   });
+  const ownerToken = (value) => ({ Authorization: `Bearer ${value}` });
+  const read = () =>
+    post(member, "/mcp/connections", {
+      ...selected,
+      scopes: ["issues_read"],
+    });
+  const beforeSuspend = expectStatus(await read(), 201);
+  const accountUrl = `/admin/users/${account.id}`;
+  const changeAccount = async (action) => {
+    const { revision } = expectStatus(await owner.request(accountUrl), 200);
+    return owner.request(`${accountUrl}/${action}`, {
+      method: "POST",
+      headers: { "If-Match": `"${revision}"` },
+      body: { reason: "Verify MCP connection lifecycle" },
+    });
+  };
+  expectStatus(await changeAccount("suspend"), 200);
+  assert.equal((await rpc({}, ownerToken(beforeSuspend.token))).status, 401);
+  expectStatus(await changeAccount("reactivate"), 200);
+  assert.equal((await rpc({}, ownerToken(beforeSuspend.token))).status, 401);
+  expectStatus(
+    await post(member, "/auth/login", {
+      username,
+      password: permanentPassword,
+    }),
+    200,
+  );
+  const beforeRemoval = expectStatus(await read(), 201);
+  expectStatus(
+    await owner.request(`/projects/${project.id}/members/${account.id}`, {
+      method: "DELETE",
+    }),
+    200,
+  );
+  expectStatus(
+    await post(owner, `/projects/${project.id}/members`, {
+      username,
+      role: "viewer",
+    }),
+    201,
+  );
+  assert.equal((await rpc({}, ownerToken(beforeRemoval.token))).status, 401);
+
   assert.equal(batched.status, 400);
 });

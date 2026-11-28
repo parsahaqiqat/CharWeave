@@ -4,17 +4,17 @@ CharWeave serves MCP over Streamable HTTP at `/api/v1/mcp`. The endpoint runs in
 
 ## Grant access
 
-1. Sign in to CharWeave. Open **Account menu → MCP connections**.
-2. Choose a project, enter a connection name, and select the actions the client needs. Start with read access if you only want help finding or summarizing work.
-3. Choose an expiration and select **Create connection**. Copy the server URL and the one-time connection token into your client's connection settings.
+1. Open **Account menu → MCP connections**, or go directly to `/?mcp=access` on your CharWeave server. If you are signed out, CharWeave asks you to sign in with your normal account and then opens the access screen. Complete any required password change or authenticator challenge there.
+2. Choose a project, enter a connection name, and check the actions the client needs. The screen marks actions outside your project role as unavailable. The boxes start unchecked. Grant read actions if you only want help finding or summarizing work.
+3. Choose an expiration and select **Create connection**. Copy the server URL and connection token into your client’s connection settings. CharWeave displays the token once. The client can use it until it expires or is revoked.
 
-Each connection covers one project. Create separate connections for additional projects or clients. Your current project role limits what each connection can do. Access is checked on every request, and removing your project membership removes its connections. Account security changes that update your account revision also invalidate existing connections.
+Each connection covers one project. Create separate connections for additional projects or clients. Your current project role limits what each connection can do. The connections list shows the actions currently available after any role change. The server checks access on every request, even if the client still shows a cached tool. Removing your project membership removes its connections. Account security changes that update your account revision also invalidate existing connections.
 
 To change the permitted actions or renew a connection, create a replacement and revoke the old one. Revocation takes effect on the next request.
 
 ## Configure the client
 
-Add a remote MCP server in your model client's settings. Use a client that supports Streamable HTTP and custom authorization headers.
+Add a remote MCP server in your model client's settings. Use the connection token to authenticate the client. Enter your CharWeave password only on the CharWeave sign-in page. Use a client that supports Streamable HTTP and custom authorization headers.
 
 | Setting             | Value                                                       |
 | ------------------- | ----------------------------------------------------------- |

@@ -67,7 +67,6 @@ function WorkspaceShell({
     | "projectMembers"
     | "password"
     | "mfa"
-    | "mcp"
   >();
   const [creatingIssue, setCreatingIssue] = useState<BoardStatus>();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -412,7 +411,7 @@ function WorkspaceShell({
                       menu.open = false;
                       menu.querySelector("summary")?.focus();
                     }
-                    setDialog("mcp");
+                    update({ mcp: "access" });
                   }}
                 >
                   <Plug size={16} aria-hidden="true" /> MCP connections
@@ -639,11 +638,11 @@ function WorkspaceShell({
       {dialog === "projectMembers" && project && (
         <Members location={project} session={session} close={close} />
       )}
-      {dialog === "mcp" && (
+      {search.mcp === "access" && (
         <McpConnections
           session={session}
-          initialProject={project?.id}
-          close={close}
+          initialProject={search.project ?? project?.id}
+          close={() => update({ mcp: undefined })}
         />
       )}
       {dialog === "mfa" && session.mfaEnabled && (
@@ -730,6 +729,9 @@ function WorkspaceShell({
 }
 
 export function App() {
+  const mcpAccess = rootRoute.useSearch({
+    select: (search) => search.mcp === "access",
+  });
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>();
   const client = useQueryClient();
   const navigate = rootRoute.useNavigate();
@@ -825,6 +827,7 @@ export function App() {
         onSession={signedIn}
         onLogout={() => void logout().catch(() => session.refetch())}
         setupRequired={session.data === null && setup.data?.required}
+        mcpAccess={mcpAccess}
         onCheckSetup={() => void setup.refetch()}
         checkingSetup={setup.isFetching}
       />

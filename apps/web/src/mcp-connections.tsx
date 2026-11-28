@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { mcpScopes, mcpScopesForRole } from "@charweave/contracts";
-import type { McpConnection, Project, Session } from "@charweave/contracts";
+import type {
+  McpConnection,
+  McpScope,
+  Project,
+  Session,
+} from "@charweave/contracts";
 import { api } from "./api";
 import { AsyncForm, Dialog, ErrorNote, Field, field } from "./ui";
 
 const path = "/mcp/connections";
+const allScopes = Object.keys(mcpScopes) as McpScope[];
 type Connections = {
-  projects: Pick<Project, "id" | "name" | "key" | "role">[];
+  projects: (Pick<Project, "id" | "name" | "key" | "role"> & {
+    workspaceName: string;
+  })[];
   connections: McpConnection[];
 };
 
@@ -24,8 +32,13 @@ export function McpConnections({
   const [created, setCreated] = useState<{ id: string; token: string }>();
   const queryKey = [path, session.user.id];
   const client = useQueryClient();
-  const query = useQuery({ queryKey, queryFn: () => api<Connections>(path) });
+  const query = useQuery({
+    queryKey,
+    queryFn: () => api<Connections>(path),
+    refetchInterval: 15000,
+  });
   const project = query.data?.projects.find((item) => item.id === projectId);
+  const available = project ? mcpScopesForRole(project.role) : [];
   const revoke = useMutation({
     mutationFn: (id: string) =>
       api<null>(`${path}/${id}`, {
@@ -42,7 +55,8 @@ export function McpConnections({
     <Dialog title="MCP connections" onClose={close}>
       <p className="dialog-intro">
         Choose a project and the actions your model client may use. You can
-        revoke the connection here at any time.
+        revoke the connection here at any time. Your model client uses the
+        connection token to sign in.
       </p>
       <ErrorNote error={query.error ?? revoke.error} />
       {query.isPending && (
@@ -63,7 +77,7 @@ export function McpConnections({
             <option value="">Choose a project</option>
             {query.data?.projects.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.name} ({option.key})
+                {option.workspaceName} / {option.name} ({option.key})
               </option>
             ))}
           </select>
@@ -71,9 +85,12 @@ export function McpConnections({
       )}
       {project && (
         <AsyncForm
-          key={project.id}
+          key={`${project.id}:${project.role}`}
           submitLabel="Create connection"
           onSubmit={async (form) => {
+            const scopes = form.getAll("scopes");
+            if (!scopes.length)
+              throw new Error("Choose at least one allowed action.");
             const result = await api<{
               connection: McpConnection;
               token: string;
@@ -84,7 +101,7 @@ export function McpConnections({
                 projectId: project.id,
                 label: field(form, "label"),
                 days: Number(field(form, "days")),
-                scopes: form.getAll("scopes"),
+                scopes,
               },
             });
             setCreated({ id: result.connection.id, token: result.token });
@@ -101,10 +118,20 @@ export function McpConnections({
           </Field>
           <fieldset className="form-stack mcp-permissions">
             <legend>Allowed actions</legend>
-            {mcpScopesForRole(project.role).map((scope) => (
+            {allScopes.map((scope) => (
               <label className="account-checkbox" key={scope}>
-                <input type="checkbox" name="scopes" value={scope} />
-                {mcpScopes[scope]}
+                <input
+                  type="checkbox"
+                  name="scopes"
+                  value={scope}
+                  disabled={!available.includes(scope)}
+                />
+                <span>
+                  {mcpScopes[scope]}
+                  {!available.includes(scope) && (
+                    <small> · Unavailable for your role</small>
+                  )}
+                </span>
               </label>
             ))}
           </fieldset>
@@ -135,33 +162,42 @@ export function McpConnections({
         <h3>Active connections</h3>
         {query.data?.connections.length === 0 && <p>No active connections.</p>}
         <ul className="member-list">
-          {query.data?.connections.map((item) => (
-            <li key={item.id}>
-              <span>
-                <strong>{item.label}</strong>
-                <small>
-                  {
-                    query.data.projects.find(
-                      (option) => option.id === item.projectId,
-                    )?.name
-                  }{" "}
-                  · Expires {new Date(item.expiresAt).toLocaleDateString()}
-                </small>
-                <small>
-                  {item.scopes.map((scope) => mcpScopes[scope]).join(", ")}
-                </small>
-              </span>
-              <button
-                type="button"
-                className="button secondary"
-                disabled={revoke.isPending}
-                aria-label={`Revoke ${item.label}`}
-                onClick={() => revoke.mutate(item.id)}
-              >
-                Revoke
-              </button>
-            </li>
-          ))}
+          {query.data?.connections.map((item) => {
+            const target = query.data.projects.find(
+              (option) => option.id === item.projectId,
+            );
+            const eligible = target ? mcpScopesForRole(target.role) : [];
+            const effective = item.scopes.filter((scope) =>
+              eligible.includes(scope),
+            );
+            return (
+              <li key={item.id}>
+                <span>
+                  <strong>{item.label}</strong>
+                  <small>
+                    {target?.name} · Expires{" "}
+                    {new Date(item.expiresAt).toLocaleDateString()}
+                  </small>
+                  <small>
+                    {effective.length
+                      ? effective.map((scope) => mcpScopes[scope]).join(", ")
+                      : "No actions currently available"}
+                    {effective.length < item.scopes.length &&
+                      " · Limited by your current role"}
+                  </small>
+                </span>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={revoke.isPending}
+                  aria-label={`Revoke ${item.label}`}
+                  onClick={() => revoke.mutate(item.id)}
+                >
+                  Revoke
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </Dialog>

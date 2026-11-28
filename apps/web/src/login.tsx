@@ -17,12 +17,14 @@ export function Login({
   setupRequired,
   checkingSetup,
   onCheckSetup,
+  mcpAccess,
 }: {
   session?: Session;
   onSession: (value: Session) => void;
   onLogout: () => void;
   setupRequired?: boolean;
   checkingSetup: boolean;
+  mcpAccess?: boolean;
   onCheckSetup: () => void;
 }) {
   const changing = Boolean(session?.user.mustChangePassword);
@@ -68,7 +70,9 @@ export function Login({
               <p>
                 {changing
                   ? "Choose a new password to activate your account."
-                  : "Use the account provided by your administrator."}
+                  : mcpAccess
+                    ? "Sign in to choose what your model client can access."
+                    : "Use the account provided by your administrator."}
               </p>
               <AsyncForm
                 submitLabel={changing ? "Change password" : "Sign in"}

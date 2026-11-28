@@ -6,6 +6,7 @@ export type Search = {
   workspace?: string;
   project?: string;
   section?: "admin";
+  mcp?: "access";
   view?: "list";
   issue?: string;
   q?: string;
@@ -25,6 +26,7 @@ export const rootRoute = createRootRoute({
       project: id(search.project),
       issue: id(search.issue),
       section: search.section === "admin" ? "admin" : undefined,
+      mcp: search.mcp === "access" ? "access" : undefined,
       view: search.view === "list" ? "list" : undefined,
       q:
         typeof search.q === "string"
