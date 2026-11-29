@@ -73,3 +73,10 @@ export const Terminal = icon("terminal");
 export const UserRoundMinus = icon("person-remove");
 export const Users = icon("members");
 export const X = icon("close");
+
+export const CopyIcon = icon("copy");
+export const DownloadIcon = icon("download");
+export const WarningIcon = icon("warning");
+export const ClockIcon = icon("clock");
+export const CheckIcon = icon("check");
+export const ArchiveIcon = icon("archive");

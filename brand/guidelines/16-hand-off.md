@@ -22,18 +22,18 @@ The kit lives in `brand/` in the repository. Rebuild it with `bash brand/build/m
 
 The live app now uses the icon sprite and woven sign-in artwork. The board scrolls horizontally and offers a keyboard and touch Move to control on cards. Authenticator sign-in has its own step.
 
+The second pass applies the kit to the issue list and drawer, the board on phones, project access, teams, administration, audit entries, MCP connections, and the first-run and recovery dialogs. It adds role explanations, status icons, due date warnings, and confirmation or copy controls where the underlying feature already exists.
+
 ## Left for the app
 
 These are code changes, numbered as in `brand/ui-inventory.md`:
 
 - **Toasts with Undo** (7): moving cards, adding members and saves.
-- **Confirmations and a danger button** (3 to 6).
-- **Search that waits and keeps its results** (1, 2).
-- **Recovery code controls** (16), **the QR code** (17) and **Copy for tokens** (18).
+- **Issue search that waits and keeps its results** (1, 2).
+- **Authenticator QR enrollment** (17).
 - **Field errors** (20).
 - **One name per role and per thing** (22 to 24).
-- **The audit log** (21, 28, 33).
-- **Due-soon and overdue dates** (32).
+- **Audit log filters, pagination, and CSV export** (21, 28, 33).
 - **Empty states** (37, 38).
 - **44 px targets on touch** (40).
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserRoundMinus } from "./icons";
+import { Plus, TeamIcon, UserRoundMinus } from "./icons";
 import type {
   Member,
   Session,
@@ -47,22 +47,41 @@ export function Teams({
   return (
     <Dialog title="Workspace teams" onClose={close}>
       <ErrorNote error={list.error ?? detail.error ?? remove.error} />
-      <Field label="Team">
-        <select
-          value={selected}
-          onChange={(event) => {
+      <div className="section-heading">
+        <h3>Teams</h3>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => {
             remove.reset();
-            setSelected(event.target.value);
+            setSelected("");
           }}
         >
-          <option value="">New team</option>
-          {list.data?.map((team) => (
-            <option key={team.id} value={team.id}>
-              {team.name}
-            </option>
-          ))}
-        </select>
-      </Field>
+          <Plus aria-hidden="true" /> New team
+        </button>
+      </div>
+      {list.isPending && <p role="status">Loading teams…</p>}
+      {list.data?.length === 0 && (
+        <p className="dialog-intro">
+          Create a team to organize workspace members.
+        </p>
+      )}
+      <ul className="team-list" aria-label="Teams">
+        {list.data?.map((team) => (
+          <li key={team.id}>
+            <button
+              type="button"
+              aria-pressed={selected === team.id}
+              onClick={() => {
+                remove.reset();
+                setSelected(team.id);
+              }}
+            >
+              <TeamIcon aria-hidden="true" /> {team.name}
+            </button>
+          </li>
+        ))}
+      </ul>
       {selected && detail.isPending && <p role="status">Loading team…</p>}
       {(!selected || detail.data) && (
         <AsyncForm
@@ -122,6 +141,9 @@ export function Teams({
               </select>
             </Field>
           </AsyncForm>
+          {detail.data.members.length === 0 && (
+            <p className="dialog-intro">This team has no members yet.</p>
+          )}
           <ul className="member-list">
             {detail.data.members.map((member) => (
               <li key={member.id}>
@@ -136,9 +158,14 @@ export function Teams({
                   type="button"
                   disabled={remove.isPending}
                   aria-label={`Remove ${member.displayName} from team`}
-                  onClick={() =>
-                    remove.mutate({ teamId: selected, memberId: member.id })
-                  }
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Remove ${member.displayName} from ${detail.data.name}?`,
+                      )
+                    )
+                      remove.mutate({ teamId: selected, memberId: member.id });
+                  }}
                 >
                   <UserRoundMinus size={17} aria-hidden="true" />
                 </button>

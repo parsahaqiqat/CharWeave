@@ -2,7 +2,17 @@ import { AuthenticatorIcon, SignIn, Terminal } from "./icons";
 import type { Session } from "@charweave/contracts";
 import { useState } from "react";
 import { api, RequestError } from "./api";
-import { AsyncForm, Brand, Field, field, PasswordField } from "./ui";
+import {
+  AsyncForm,
+  Brand,
+  CopyButton,
+  Field,
+  field,
+  PasswordField,
+} from "./ui";
+
+const setupCommand =
+  "docker compose exec api charweave admin create --username admin --email admin@example.org";
 
 export function Login({
   session,
@@ -48,11 +58,9 @@ export function Login({
                 password at the hidden prompt.
               </p>
               <pre>
-                <code>
-                  docker compose exec api charweave admin create --username
-                  admin --email admin@example.org
-                </code>
+                <code>{setupCommand}</code>
               </pre>
+              <CopyButton value={setupCommand} label="Copy command" />
               <button
                 className="button primary"
                 disabled={checkingSetup}

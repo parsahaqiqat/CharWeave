@@ -150,6 +150,7 @@ test("implemented screens use the bundled theme and fit desktop and mobile", asy
   await dialog().getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { name: project })).toBeVisible();
   await page.getByRole("button", { name: "New issue", exact: true }).click();
+  await expect(dialog().getByLabel("Title", { exact: true })).toBeFocused();
   await audit(page, "new-issue");
   await dialog().getByLabel("Title", { exact: true }).fill(issue);
   await dialog()
@@ -164,6 +165,12 @@ test("implemented screens use the bundled theme and fit desktop and mobile", asy
   await close();
   await expect(page.getByRole("button", { name: issue })).toBeVisible();
   await audit(page, "board");
+  await page.getByRole("button", { name: "Add column", exact: true }).click();
+  await audit(page, "add-column");
+  await close();
+  await page.getByRole("button", { name: "Rename To do column" }).click();
+  await audit(page, "rename-column");
+  await close();
   await page.setViewportSize(mobile);
   const menu = page.getByRole("button", { name: "Open navigation" });
   await menu.click();
@@ -201,6 +208,14 @@ test("implemented screens use the bundled theme and fit desktop and mobile", asy
   await close();
   await page.getByRole("button", { name: "Access", exact: true }).click();
   await audit(page, "project-access");
+  await close();
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
+  await audit(page, "teams");
+  await close();
+  await profile();
+  await page.getByRole("button", { name: "MCP connections" }).click();
+  await expect(dialog().getByLabel("Connection name")).toBeVisible();
+  await audit(page, "mcp-connections");
   await close();
   await profile();
   await audit(page, "profile-menu");
@@ -283,6 +298,10 @@ test("implemented screens use the bundled theme and fit desktop and mobile", asy
       member.getByRole("dialog", { name: "Save your recovery codes" }),
     ).toBeVisible();
     await audit(member, "recovery-codes");
+    await expect(
+      member.getByRole("button", { name: "Continue" }),
+    ).toBeDisabled();
+    await member.getByLabel("I saved my recovery codes").check();
     await member.getByRole("button", { name: "Continue" }).click();
     await member.locator("summary[aria-label='Account menu']").click();
     await member.getByRole("button", { name: "Sign out" }).click();

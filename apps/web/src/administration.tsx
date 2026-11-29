@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Plus, Shield, UserRoundMinus, Users } from "./icons";
 import type {
   Account,
@@ -37,6 +42,15 @@ export function Members({
   const queryKey = [path, session.user.id];
   const client = useQueryClient();
   const query = useQuery({ queryKey, queryFn: () => api<Member[]>(path) });
+  const saveRole = useMutation({
+    mutationFn: ({ username, role }: { username: string; role: string }) =>
+      api<Member>(path, {
+        method: "POST",
+        csrf: session.csrfToken,
+        body: { username, role },
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey }),
+  });
   const remove = useMutation({
     mutationFn: (id: string) =>
       api<null>(`${path}/${id}`, { method: "DELETE", csrf: session.csrfToken }),
@@ -73,18 +87,34 @@ export function Members({
         {forProject && (
           <Field label="Project role">
             <select name="role" defaultValue="contributor">
-              <option value="admin">Admin</option>
+              <option value="admin">Administrator</option>
               <option value="contributor">Contributor</option>
               <option value="viewer">Viewer</option>
             </select>
           </Field>
         )}
       </AsyncForm>
+      {forProject && (
+        <dl className="role-guide">
+          <div>
+            <dt>Viewer</dt>
+            <dd>Read project issues.</dd>
+          </div>
+          <div>
+            <dt>Contributor</dt>
+            <dd>Create, edit, and move issues.</dd>
+          </div>
+          <div>
+            <dt>Administrator</dt>
+            <dd>Manage access and board columns.</dd>
+          </div>
+        </dl>
+      )}
       <div className="members">
         <h3>
           <Users size={17} aria-hidden="true" /> Members
         </h3>
-        <ErrorNote error={query.error ?? remove.error} />
+        <ErrorNote error={query.error ?? remove.error ?? saveRole.error} />
         {query.isPending && <p role="status">Loading members…</p>}
         <ul className="member-list">
           {!query.isError &&
@@ -95,13 +125,44 @@ export function Members({
                   <strong>{member.displayName}</strong>
                   <small>@{member.username}</small>
                 </span>
-                <span className="role-label">{member.role}</span>
+                {forProject && member.id !== session.user.id ? (
+                  <select
+                    className="member-role"
+                    aria-label={`Role for ${member.displayName}`}
+                    value={member.role}
+                    disabled={saveRole.isPending}
+                    onChange={(event) =>
+                      saveRole.mutate({
+                        username: member.username,
+                        role: event.target.value,
+                      })
+                    }
+                  >
+                    <option value="viewer">Viewer</option>
+                    <option value="contributor">Contributor</option>
+                    <option value="admin">Administrator</option>
+                  </select>
+                ) : (
+                  <span className="role-label">
+                    {member.role === "admin" ? "Administrator" : member.role}
+                  </span>
+                )}
                 {member.id !== session.user.id && (
                   <button
                     className="icon-button"
                     disabled={remove.isPending}
                     aria-label={`Remove ${member.displayName}`}
-                    onClick={() => remove.mutate(member.id)}
+                    onClick={() => {
+                      const consequence = forProject
+                        ? "They will lose access to this project."
+                        : "They will lose access to this workspace and its projects.";
+                      if (
+                        window.confirm(
+                          `Remove ${member.displayName} from ${location.name}? ${consequence}`,
+                        )
+                      )
+                        remove.mutate(member.id);
+                    }}
                   >
                     <UserRoundMinus size={17} />
                   </button>
@@ -115,6 +176,8 @@ export function Members({
 }
 
 const auditNames: Record<string, string> = {
+  "board.column_create": "Board column added",
+  "board.column_rename": "Board column renamed",
   "mcp.connection_create": "MCP connection created",
   "mcp.connection_revoke": "MCP connection revoked",
   "mcp.create_issue": "Issue created via MCP",
@@ -152,14 +215,22 @@ export function Administration({ session }: { session: Session }) {
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAppliedSearch(search), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
   const [tab, setTab] = useState<"accounts" | "audit">("accounts");
   const client = useQueryClient();
   const accountsKey = ["accounts", session.user.id];
   const auditKey = ["audit", session.user.id];
   const users = useQuery({
-    queryKey: [...accountsKey, search],
+    queryKey: [...accountsKey, appliedSearch],
+    placeholderData: keepPreviousData,
     queryFn: () =>
-      api<Account[]>(`/admin/users?${new URLSearchParams({ q: search })}`),
+      api<Account[]>(
+        `/admin/users?${new URLSearchParams({ q: appliedSearch })}`,
+      ),
     enabled: tab === "accounts",
   });
   const audit = useQuery({
@@ -279,7 +350,12 @@ export function Administration({ session }: { session: Session }) {
                       {event.actor ?? "Host operator"}
                     </DataCell>
                     <DataCell label="Source">
-                      {event.source.toUpperCase()}
+                      {event.source === "cli"
+                        ? "Command line"
+                        : event.action.startsWith("mcp.") &&
+                            !event.action.startsWith("mcp.connection_")
+                          ? "MCP"
+                          : "Web app"}
                     </DataCell>
                     <DataCell label="Time">
                       {new Intl.DateTimeFormat(undefined, {

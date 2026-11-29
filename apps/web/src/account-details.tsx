@@ -6,6 +6,7 @@ import type {
   AccountState,
   Session,
 } from "@charweave/contracts";
+import { ArchiveIcon, CheckIcon, ClockIcon, WarningIcon } from "./icons";
 import { api, RequestError, sessionKey } from "./api";
 import {
   AsyncForm,
@@ -23,7 +24,17 @@ const labels = {
   archived: "Archived",
 };
 export function AccountStateLabel({ state }: { state: AccountState }) {
-  return <span className={`account-state ${state}`}>{labels[state]}</span>;
+  const Icon = {
+    active: CheckIcon,
+    provisioned: ClockIcon,
+    suspended: WarningIcon,
+    archived: ArchiveIcon,
+  }[state];
+  return (
+    <span className={`account-state ${state}`}>
+      <Icon aria-hidden="true" size={13} /> {labels[state]}
+    </span>
+  );
 }
 
 type Mode =
@@ -61,6 +72,15 @@ const actionDescriptions: Record<Exclude<Mode, "edit">, string> = {
   "revoke-sessions":
     "Sign this user out on every device. The user can sign in again with their current password.",
 };
+
+const isSensitive = (action: Mode) =>
+  [
+    "suspend",
+    "archive",
+    "reset-password",
+    "reset-mfa",
+    "revoke-sessions",
+  ].includes(action);
 
 function accountActions(account: Account): Mode[] {
   if (account.state === "archived") return [];
@@ -117,6 +137,7 @@ export function AccountDetails({
     queryFn: () => api<AccountAccess>(`${path}/access`),
   });
   const current = !account.isError ? account.data : undefined;
+  const actions = current ? accountActions(current) : [];
   return (
     <Dialog
       title={mode ? actionLabels[mode] : "Manage account"}
@@ -129,6 +150,7 @@ export function AccountDetails({
         (mode ? (
           <AsyncForm
             key={mode}
+            danger={isSensitive(mode)}
             submitLabel={mode === "edit" ? "Save changes" : actionLabels[mode]}
             cancel={() => setOperation(undefined)}
             onSubmit={async (form) => {
@@ -246,21 +268,45 @@ export function AccountDetails({
                 {saved}
               </p>
             )}
-            <div className="account-action-list">
-              {accountActions(current).map((action) => (
-                <button
-                  key={action}
-                  className="button secondary"
-                  disabled={account.isFetching}
-                  onClick={() => {
-                    setSaved("");
-                    setOperation({ mode: action, revision: current.revision });
-                  }}
+            {[false, true].map((sensitive) => {
+              const group = actions.filter(
+                (action) => isSensitive(action) === sensitive,
+              );
+              if (!group.length) return null;
+              return (
+                <section
+                  className={sensitive ? "account-danger" : "account-next"}
+                  key={String(sensitive)}
                 >
-                  {actionLabels[action]}
-                </button>
-              ))}
-            </div>
+                  <h3>{sensitive ? "Sensitive actions" : "Account actions"}</h3>
+                  <div className="account-action-list">
+                    {group.map((action) => (
+                      <button
+                        type="button"
+                        key={action}
+                        className={
+                          sensitive
+                            ? "button danger"
+                            : action === "edit"
+                              ? "button secondary"
+                              : "button primary"
+                        }
+                        disabled={account.isFetching}
+                        onClick={() => {
+                          setSaved("");
+                          setOperation({
+                            mode: action,
+                            revision: current.revision,
+                          });
+                        }}
+                      >
+                        {actionLabels[action]}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
             <div className="members">
               <h3>Access assignments</h3>
               <p className="dialog-intro">

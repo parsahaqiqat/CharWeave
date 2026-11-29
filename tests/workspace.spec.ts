@@ -75,7 +75,7 @@ test("signed-in users create and move issues across board and list views", async
   await teams.getByLabel("Team name").fill("Platform delivery");
   await teams.getByRole("button", { name: "Save name" }).click();
   await expect(
-    teams.getByRole("option", { name: "Platform delivery" }),
+    teams.getByRole("button", { name: "Platform delivery" }),
   ).toBeAttached();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Create project" }).click();
@@ -113,6 +113,12 @@ test("signed-in users create and move issues across board and list views", async
     .check();
   await connections.getByRole("button", { name: "Create connection" }).click();
   await expect(connections.getByText(/Connection created/)).toBeVisible();
+  await expect(
+    connections.getByRole("button", { name: "Done" }),
+  ).toBeDisabled();
+  await connections.getByLabel("I saved the connection token").check();
+  await connections.getByRole("button", { name: "Done" }).click();
+  page.once("dialog", (dialog) => void dialog.accept());
   await connections
     .getByRole("button", { name: "Revoke Read-only board" })
     .click();

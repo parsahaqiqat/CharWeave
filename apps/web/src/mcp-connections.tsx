@@ -8,7 +8,7 @@ import type {
   Session,
 } from "@charweave/contracts";
 import { api } from "./api";
-import { AsyncForm, Dialog, ErrorNote, Field, field } from "./ui";
+import { AsyncForm, CopyButton, Dialog, ErrorNote, Field, field } from "./ui";
 
 const path = "/mcp/connections";
 const allScopes = Object.keys(mcpScopes) as McpScope[];
@@ -30,6 +30,7 @@ export function McpConnections({
 }) {
   const [projectId, setProjectId] = useState(initialProject ?? "");
   const [created, setCreated] = useState<{ id: string; token: string }>();
+  const [saved, setSaved] = useState(false);
   const queryKey = [path, session.user.id];
   const client = useQueryClient();
   const query = useQuery({
@@ -51,12 +52,21 @@ export function McpConnections({
     },
   });
 
+  const discard = () =>
+    !created ||
+    window.confirm("Close without confirming you saved the connection token?");
   return (
-    <Dialog title="MCP connections" onClose={close}>
+    <Dialog
+      title="MCP connections"
+      onClose={() => {
+        if (discard()) close();
+      }}
+    >
       <p className="dialog-intro">
         Choose a project and the actions your model client may use. You can
         revoke the connection here at any time. Your model client uses the
-        connection token to sign in.
+        connection token to sign in. A connection can only use actions your role
+        allows.
       </p>
       <ErrorNote error={query.error ?? revoke.error} />
       {query.isPending && (
@@ -70,6 +80,7 @@ export function McpConnections({
           <select
             value={project?.id ?? ""}
             onChange={(event) => {
+              if (!discard()) return;
               setProjectId(event.target.value);
               setCreated(undefined);
             }}
@@ -83,7 +94,7 @@ export function McpConnections({
           </select>
         </Field>
       )}
-      {project && (
+      {project && !created && (
         <AsyncForm
           key={`${project.id}:${project.role}`}
           submitLabel="Create connection"
@@ -104,6 +115,7 @@ export function McpConnections({
                 scopes,
               },
             });
+            setSaved(false);
             setCreated({ id: result.connection.id, token: result.token });
             await client.invalidateQueries({ queryKey });
           }}
@@ -116,25 +128,31 @@ export function McpConnections({
               required
             />
           </Field>
-          <fieldset className="form-stack mcp-permissions">
-            <legend>Allowed actions</legend>
-            {allScopes.map((scope) => (
-              <label className="account-checkbox" key={scope}>
-                <input
-                  type="checkbox"
-                  name="scopes"
-                  value={scope}
-                  disabled={!available.includes(scope)}
-                />
-                <span>
-                  {mcpScopes[scope]}
-                  {!available.includes(scope) && (
-                    <small> · Unavailable for your role</small>
-                  )}
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          {["Read", "Change"].map((group) => (
+            <fieldset className="form-stack mcp-permissions" key={group}>
+              <legend>{group}</legend>
+              {allScopes
+                .filter(
+                  (scope) => scope.includes("_read") === (group === "Read"),
+                )
+                .map((scope) => (
+                  <label className="account-checkbox" key={scope}>
+                    <input
+                      type="checkbox"
+                      name="scopes"
+                      value={scope}
+                      disabled={!available.includes(scope)}
+                    />
+                    <span>
+                      {mcpScopes[scope]}
+                      {!available.includes(scope) && (
+                        <small> · Unavailable for your role</small>
+                      )}
+                    </span>
+                  </label>
+                ))}
+            </fieldset>
+          ))}
           <Field label="Expires in">
             <select name="days" defaultValue="7">
               <option value="1">1 day</option>
@@ -156,6 +174,25 @@ export function McpConnections({
           <Field label="Connection token">
             <input readOnly autoComplete="off" value={created.token} />
           </Field>
+          <CopyButton value={created.token} label="Copy token" />
+          <footer className="design-dialog-footer">
+            <label className="account-checkbox">
+              <input
+                type="checkbox"
+                checked={saved}
+                onChange={(event) => setSaved(event.target.checked)}
+              />
+              I saved the connection token
+            </label>
+            <button
+              type="button"
+              className="button primary"
+              disabled={!saved}
+              onClick={() => setCreated(undefined)}
+            >
+              Done
+            </button>
+          </footer>
         </div>
       )}
       <div className="members">
@@ -191,7 +228,14 @@ export function McpConnections({
                   className="button secondary"
                   disabled={revoke.isPending}
                   aria-label={`Revoke ${item.label}`}
-                  onClick={() => revoke.mutate(item.id)}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Revoke “${item.label}”? Clients using this token will lose access.`,
+                      )
+                    )
+                      revoke.mutate(item.id);
+                  }}
                 >
                   Revoke
                 </button>

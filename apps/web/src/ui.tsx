@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import type { AriaAttributes, FormEvent, ReactNode } from "react";
-import { CircleAlert, Eye, EyeOff, X } from "./icons";
+import { CopyIcon, CircleAlert, Eye, EyeOff, X } from "./icons";
 import { errorMessage } from "./api";
 import { Wordmark } from "./brand";
 
@@ -99,22 +99,55 @@ export function PasswordField({
   );
 }
 
+export function CopyButton({ value, label }: { value: string; label: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => setStatus("idle"), [value]);
+  return (
+    <div className="copy-control">
+      <button
+        type="button"
+        className="button secondary"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setStatus("copied");
+          } catch {
+            setStatus("failed");
+          }
+        }}
+      >
+        <CopyIcon aria-hidden="true" /> {label}
+      </button>
+      <span role="status">
+        {status === "copied"
+          ? "Copied"
+          : status === "failed"
+            ? "Select the text to copy it manually."
+            : ""}
+      </span>
+    </div>
+  );
+}
+
 export function Dialog({
   title,
   children,
   onClose,
   drawer = false,
+  lockClose = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   drawer?: boolean;
+  lockClose?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useId();
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
     return () => dialog.close();
   }, []);
   return (
@@ -124,19 +157,21 @@ export function Dialog({
       aria-labelledby={heading}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (!lockClose) onClose();
       }}
     >
       <header className="dialog-header">
         <h2 id={heading}>{title}</h2>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Close dialog"
-          onClick={onClose}
-        >
-          <X size={20} />
-        </button>
+        {!lockClose && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close dialog"
+            onClick={onClose}
+          >
+            <X size={20} />
+          </button>
+        )}
       </header>
       <div className="dialog-body">{children}</div>
     </dialog>
@@ -149,12 +184,14 @@ export function AsyncForm({
   cancel,
   submitLabel,
   className,
+  danger = false,
 }: {
   children: ReactNode;
   onSubmit: (data: FormData) => Promise<void>;
   cancel?: () => void;
   submitLabel: string;
   className?: string;
+  danger?: boolean;
 }) {
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
@@ -181,7 +218,11 @@ export function AsyncForm({
             Cancel
           </button>
         )}
-        <button type="submit" className="button primary" disabled={pending}>
+        <button
+          type="submit"
+          className={danger ? "button danger solid" : "button primary"}
+          disabled={pending}
+        >
           {pending ? "Working…" : submitLabel}
         </button>
       </div>

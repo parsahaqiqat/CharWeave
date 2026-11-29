@@ -5,7 +5,15 @@ import type {
   Session,
 } from "@charweave/contracts";
 import { api } from "./api";
-import { AsyncForm, Dialog, Field, field, PasswordField } from "./ui";
+import { DownloadIcon } from "./icons";
+import {
+  AsyncForm,
+  CopyButton,
+  Dialog,
+  Field,
+  field,
+  PasswordField,
+} from "./ui";
 
 export function MfaEnrollmentForm({
   session,
@@ -59,6 +67,7 @@ export function MfaEnrollmentForm({
         enter the six-digit code.
       </p>
       <code className="setup-key">{enrollment.secret}</code>
+      <CopyButton value={enrollment.secret} label="Copy setup key" />
       <Field label="Authenticator code">
         <input
           name="code"
@@ -87,8 +96,20 @@ export function RecoveryCodes({
   codes: string[];
   onClose: () => void;
 }) {
+  const [saved, setSaved] = useState(false);
+  const text = codes.join("\n");
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob([text + "\n"], { type: "text/plain" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "charweave-recovery-codes.txt";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   return (
-    <Dialog title="Save your recovery codes" onClose={onClose}>
+    <Dialog title="Save your recovery codes" onClose={onClose} lockClose>
       <p>
         Store these codes somewhere safe. Each code works once and this is the
         only time they’re displayed.
@@ -100,9 +121,25 @@ export function RecoveryCodes({
           </li>
         ))}
       </ul>
-      <button className="button primary" onClick={onClose}>
-        Continue
-      </button>
+      <div className="inline-actions">
+        <CopyButton value={text} label="Copy codes" />
+        <button type="button" className="button secondary" onClick={download}>
+          <DownloadIcon aria-hidden="true" /> Download as text
+        </button>
+      </div>
+      <footer className="design-dialog-footer">
+        <label className="account-checkbox">
+          <input
+            type="checkbox"
+            checked={saved}
+            onChange={(event) => setSaved(event.target.checked)}
+          />
+          I saved my recovery codes
+        </label>
+        <button className="button primary" disabled={!saved} onClick={onClose}>
+          Continue
+        </button>
+      </footer>
     </Dialog>
   );
 }

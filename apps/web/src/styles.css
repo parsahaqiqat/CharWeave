@@ -974,7 +974,7 @@ a {
 }
 .issue-table th {
   color: var(--cw-text-muted);
-  background: var(--cw-surface-raised);
+  background: var(--cw-surface);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1028,7 +1028,7 @@ a {
   max-block-size: none;
   max-inline-size: 100%;
   block-size: 100dvh;
-  inline-size: min(100%, 492px);
+  inline-size: min(100%, var(--layout-drawer));
   border-radius: 0;
   border-block: 0;
   border-inline-end: 0;
@@ -1492,5 +1492,136 @@ a {
   .card-move summary,
   .card-destinations .utility-link {
     min-block-size: var(--layout-target);
+  }
+}
+
+/* CharWeave product surfaces */
+.copy-control,
+.inline-actions,
+.section-heading,
+.design-dialog-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.copy-control [role="status"] {
+  color: var(--cw-text-muted);
+  font-size: var(--cw-text-xs);
+}
+.auth-setup .copy-control {
+  margin-block-end: var(--space-3);
+}
+.section-heading,
+.design-dialog-footer {
+  justify-content: space-between;
+}
+.section-heading h3,
+.account-next h3,
+.account-danger h3 {
+  font-size: var(--cw-text-sm);
+}
+.design-dialog-footer {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--cw-border);
+}
+.role-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-4) 0;
+  padding: var(--space-3);
+  border-radius: var(--cw-radius-sm);
+  background: var(--cw-surface-raised);
+  font-size: var(--cw-text-xs);
+}
+.role-guide dt {
+  font-weight: 650;
+}
+.role-guide dd {
+  margin: 0;
+  color: var(--cw-text-muted);
+}
+.member-role {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+.team-list {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  margin-block: var(--space-2) var(--space-4);
+  list-style: none;
+}
+.team-list:empty {
+  display: none;
+}
+.team-list button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--layout-target);
+  padding: var(--space-2);
+  text-align: start;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--cw-border);
+  border-radius: var(--cw-radius-sm);
+  background: var(--cw-surface);
+}
+.team-list button[aria-pressed="true"] {
+  background: var(--color-selected);
+  color: var(--color-link);
+  border-color: var(--cw-focus-ring);
+}
+.account-state {
+  align-items: center;
+  gap: var(--space-1);
+}
+.account-next,
+.account-danger {
+  margin-block-start: var(--space-4);
+}
+.account-danger {
+  padding: var(--space-3);
+  border: 1px solid var(--cw-border);
+  border-radius: var(--cw-radius-md);
+  background: var(--cw-surface-raised);
+}
+.button.danger {
+  color: var(--cw-danger);
+  border-color: var(--cw-danger);
+  background: var(--cw-surface);
+}
+.button.danger:hover,
+.button.danger.solid {
+  background: var(--color-status-bad-bg);
+}
+.card-date.soon {
+  color: var(--cw-warning);
+  font-weight: 600;
+}
+.card-date.late {
+  color: var(--cw-danger);
+  font-weight: 600;
+}
+.board-jump {
+  display: none;
+}
+@media (max-width: 510px) {
+  .board-jump {
+    display: flex;
+    overflow-x: auto;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-2);
+  }
+  .board-jump > button {
+    flex: none;
+    min-block-size: var(--layout-target);
+  }
+  .member-list li:has(.member-role) {
+    flex-wrap: wrap;
   }
 }

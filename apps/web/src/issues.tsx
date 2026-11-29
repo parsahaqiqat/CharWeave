@@ -23,6 +23,8 @@ import {
   GripVertical,
   ListFilter,
   MoveIcon,
+  ClockIcon,
+  WarningIcon,
   ListTodo,
   Pencil,
   Plus,
@@ -91,6 +93,38 @@ const printDate = (date: string) =>
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 
+function DueDate({ date, done = false }: { date: string; done?: boolean }) {
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const offset = (Date.parse(date + "T00:00:00Z") - today) / 86400000;
+  const state =
+    !done && offset < 0 ? "late" : !done && offset <= 1 ? "soon" : "";
+  const Icon =
+    state === "late"
+      ? WarningIcon
+      : state === "soon"
+        ? ClockIcon
+        : CalendarDays;
+  const label =
+    state === "late"
+      ? `${-offset} ${offset === -1 ? "day" : "days"} late`
+      : state === "soon"
+        ? offset === 0
+          ? "Today"
+          : "Tomorrow"
+        : printDate(date);
+  return (
+    <time
+      dateTime={date}
+      title={printDate(date)}
+      className={`card-date ${state}`}
+    >
+      <Icon size={14} />
+      {label}
+    </time>
+  );
+}
+
 function StatusPill({
   value,
   columns,
@@ -155,10 +189,12 @@ function IssueCard({
       <div className="card-bottom">
         <PriorityLabel value={item.priority} />
         {item.dueDate && (
-          <span className="card-date">
-            <CalendarDays aria-hidden="true" size={14} />
-            {printDate(item.dueDate)}
-          </span>
+          <DueDate
+            date={item.dueDate}
+            done={
+              columns.find(({ id }) => id === item.status)?.category === "done"
+            }
+          />
         )}
       </div>
       {onMove && columns.length > 1 && (
@@ -198,6 +234,7 @@ function IssueFields({ issue }: { issue?: Issue }) {
     <>
       <Field label="Title">
         <input
+          data-initial-focus
           name="title"
           required
           maxLength={180}
@@ -776,125 +813,157 @@ export function Issues({
                     <PriorityLabel value={item.priority} />
                   </DataCell>
                   <DataCell label="Due date">
-                    {item.dueDate ? printDate(item.dueDate) : "—"}
+                    {item.dueDate ? (
+                      <DueDate
+                        date={item.dueDate}
+                        done={statusCategory(item.status, columns) === "done"}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </DataCell>
                 </tr>
               );
             })}
           </DataTable>
         ) : (
-          <div
-            className="board"
-            role="region"
-            tabIndex={0}
-            aria-label="Issue board"
-          >
-            {columns
-              .filter((status) => !search.status || status.id === search.status)
-              .map((status) => {
-                const column = items.filter(
-                  (item) => item.status === status.id,
-                );
-                const Icon = statusIcons[status.category];
-                return (
-                  <section
-                    key={status.id}
-                    aria-label={status.name}
-                    className={`board-column ${status.category} ${dropAt === status.id ? "drop-target" : ""}`}
-                    onDragOver={(event) => {
-                      if (
-                        dragging &&
-                        dragging.status !== status.id &&
-                        !search.status &&
-                        !move.isPending
-                      ) {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = "move";
-                        setDropAt(status.id);
-                      }
-                    }}
-                    onDragLeave={(event) => {
-                      if (
-                        !event.currentTarget.contains(
-                          event.relatedTarget as Node | null,
-                        )
-                      )
-                        setDropAt(undefined);
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      if (dragging) transition(dragging, status.id);
-                      finishDrag();
+          <div className="board-view">
+            <nav className="board-jump" aria-label="Jump to column">
+              {columns
+                .filter(
+                  (column) => !search.status || column.id === search.status,
+                )
+                .map((column) => (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    key={column.id}
+                    onClick={() => {
+                      document
+                        .getElementById(`board-column-${column.id}`)
+                        ?.scrollIntoView({ block: "nearest", inline: "start" });
                     }}
                   >
-                    <header className="column-header">
-                      <Icon size={18} aria-hidden="true" />
-                      <h2>{status.name}</h2>
-                      {project.role === "admin" && (
-                        <button
-                          className="icon-button"
-                          aria-label={`Rename ${status.name} column`}
-                          onClick={() => setColumnEditor(status)}
+                    {column.name}
+                  </button>
+                ))}
+            </nav>
+            <div
+              className="board"
+              role="region"
+              tabIndex={0}
+              aria-label="Issue board"
+            >
+              {columns
+                .filter(
+                  (status) => !search.status || status.id === search.status,
+                )
+                .map((status) => {
+                  const column = items.filter(
+                    (item) => item.status === status.id,
+                  );
+                  const Icon = statusIcons[status.category];
+                  return (
+                    <section
+                      key={status.id}
+                      id={`board-column-${status.id}`}
+                      aria-label={status.name}
+                      className={`board-column ${status.category} ${dropAt === status.id ? "drop-target" : ""}`}
+                      onDragOver={(event) => {
+                        if (
+                          dragging &&
+                          dragging.status !== status.id &&
+                          !search.status &&
+                          !move.isPending
+                        ) {
+                          event.preventDefault();
+                          event.dataTransfer.dropEffect = "move";
+                          setDropAt(status.id);
+                        }
+                      }}
+                      onDragLeave={(event) => {
+                        if (
+                          !event.currentTarget.contains(
+                            event.relatedTarget as Node | null,
+                          )
+                        )
+                          setDropAt(undefined);
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        if (dragging) transition(dragging, status.id);
+                        finishDrag();
+                      }}
+                    >
+                      <header className="column-header">
+                        <Icon size={18} aria-hidden="true" />
+                        <h2>{status.name}</h2>
+                        {project.role === "admin" && (
+                          <button
+                            className="icon-button"
+                            aria-label={`Rename ${status.name} column`}
+                            onClick={() => setColumnEditor(status)}
+                          >
+                            <Pencil size={15} aria-hidden="true" />
+                          </button>
+                        )}
+                        <span
+                          className="column-count"
+                          aria-label={`${column.length} loaded issues`}
                         >
-                          <Pencil size={15} aria-hidden="true" />
-                        </button>
-                      )}
-                      <span
-                        className="column-count"
-                        aria-label={`${column.length} loaded issues`}
-                      >
-                        {column.length}
-                      </span>
-                      {editable && (
-                        <button
-                          className="icon-button"
-                          aria-label={`Add issue to ${status.name}`}
-                          onClick={() => setCreating(status.id)}
-                        >
-                          <Plus size={17} />
-                        </button>
-                      )}
-                    </header>
-                    <div className="column-body">
-                      {column.map((item) => (
-                        <IssueCard
-                          key={item.id}
-                          item={item}
-                          columns={columns}
-                          onMove={
-                            editable && !move.isPending
-                              ? (to) => transition(item, to)
-                              : undefined
-                          }
-                          onOpen={() => {
-                            move.reset();
-                            update({ issue: item.id });
-                          }}
-                          onDragEnd={finishDrag}
-                          onDragStart={
-                            editable && !move.isPending && !search.status
-                              ? (event) => {
-                                  setDragging(item);
-                                  event.dataTransfer.effectAllowed = "move";
-                                  event.dataTransfer.setData(
-                                    "text/plain",
-                                    item.key,
-                                  );
-                                }
-                              : undefined
-                          }
-                        />
-                      ))}
-                      {!column.length && (
-                        <p className="column-empty">
-                          <CircleEllipsis size={19} aria-hidden="true" />
-                          No issues
-                        </p>
-                      )}
-                    </div>
-                  </section>
-                );
-              })}
+                          {column.length}
+                        </span>
+                        {editable && (
+                          <button
+                            className="icon-button"
+                            aria-label={`Add issue to ${status.name}`}
+                            onClick={() => setCreating(status.id)}
+                          >
+                            <Plus size={17} />
+                          </button>
+                        )}
+                      </header>
+                      <div className="column-body">
+                        {column.map((item) => (
+                          <IssueCard
+                            key={item.id}
+                            item={item}
+                            columns={columns}
+                            onMove={
+                              editable && !move.isPending
+                                ? (to) => transition(item, to)
+                                : undefined
+                            }
+                            onOpen={() => {
+                              move.reset();
+                              update({ issue: item.id });
+                            }}
+                            onDragEnd={finishDrag}
+                            onDragStart={
+                              editable && !move.isPending && !search.status
+                                ? (event) => {
+                                    setDragging(item);
+                                    event.dataTransfer.effectAllowed = "move";
+                                    event.dataTransfer.setData(
+                                      "text/plain",
+                                      item.key,
+                                    );
+                                  }
+                                : undefined
+                            }
+                          />
+                        ))}
+                        {!column.length && (
+                          <p className="column-empty">
+                            <CircleEllipsis size={19} aria-hidden="true" />
+                            No issues
+                          </p>
+                        )}
+                      </div>
+                    </section>
+                  );
+                })}
+            </div>
           </div>
         )}
         {!accessDenied && query.isError && query.data && (
