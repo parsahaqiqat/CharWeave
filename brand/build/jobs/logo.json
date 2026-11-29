@@ -1,0 +1,158 @@
+[
+{
+"svg": "logo/charweave.svg",
+"png": "logo/charweave.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charweave-white.svg",
+"png": "logo/charweave-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charweave-mono.svg",
+"png": "logo/charweave-mono.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charweave-mono-white.svg",
+"png": "logo/charweave-mono-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charweave-stacked.svg",
+"png": "logo/charweave-stacked.png",
+"width": 1200,
+"background": null
+},
+{
+"svg": "logo/charweave-stacked-white.svg",
+"png": "logo/charweave-stacked-white.png",
+"width": 1200,
+"background": "#121316"
+},
+{
+"svg": "logo/charweave-wordmark-ink.svg",
+"png": "logo/charweave-wordmark-ink.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charweave-wordmark-white.svg",
+"png": "logo/charweave-wordmark-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charweave-wordmark-indigo.svg",
+"png": "logo/charweave-wordmark-indigo.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charweave-endorsed.svg",
+"png": "logo/charweave-endorsed.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charweave-endorsed-white.svg",
+"png": "logo/charweave-endorsed-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charweave-clear-space.svg",
+"png": "logo/charweave-clear-space.png",
+"width": 1600,
+"background": "#FFFFFF"
+},
+{
+"svg": "logo/charweave-symbol.svg",
+"png": "logo/charweave-symbol.png",
+"width": 1024,
+"background": null
+},
+{
+"svg": "logo/charweave-symbol-small.svg",
+"png": "logo/charweave-symbol-small.png",
+"width": 1024,
+"background": null
+},
+{
+"svg": "logo/charweave-symbol-on-dark.svg",
+"png": "logo/charweave-symbol-on-dark.png",
+"width": 1024,
+"background": "#121316"
+},
+{
+"svg": "logo/charweave-symbol-mono.svg",
+"png": "logo/charweave-symbol-mono.png",
+"width": 1024,
+"background": null
+},
+{
+"svg": "logo/charweave-symbol-mono-white.svg",
+"png": "logo/charweave-symbol-mono-white.png",
+"width": 1024,
+"background": "#121316"
+},
+{
+"svg": "logo/charweave-symbol-indigo.svg",
+"png": "logo/charweave-symbol-indigo.png",
+"width": 1024,
+"background": null
+},
+{
+"svg": "icons/app/apple-touch-icon.svg",
+"png": "icons/app/apple-touch-icon.png",
+"width": 180,
+"background": null
+},
+{
+"svg": "icons/app/icon-512.svg",
+"png": "icons/app/icon-512.png",
+"width": 512,
+"background": null
+},
+{
+"svg": "icons/app/icon-512.svg",
+"png": "icons/app/icon-192.png",
+"width": 192,
+"background": null
+},
+{
+"svg": "icons/app/maskable-512.svg",
+"png": "icons/app/maskable-512.png",
+"width": 512,
+"background": null
+},
+{
+"svg": "icons/app/favicon-small.svg",
+"png": "icons/app/favicon-16.png",
+"width": 16,
+"background": null
+},
+{
+"svg": "icons/app/favicon-small.svg",
+"png": "icons/app/favicon-32.png",
+"width": 32,
+"background": null
+},
+{
+"svg": "icons/app/favicon-small.svg",
+"png": "icons/app/favicon-48.png",
+"width": 48,
+"background": null
+},
+{
+"svg": "icons/app/symbol.svg",
+"png": "icons/app/symbol-256.png",
+"width": 256,
+"background": null
+}
+]

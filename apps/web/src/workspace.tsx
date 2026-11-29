@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AccessIcon,
+  AuthenticatorIcon,
+  TeamIcon,
   Building2,
   ChevronDown,
   ChevronRight,
@@ -19,7 +22,7 @@ import {
   Shield,
   Users,
   X,
-} from "lucide-react";
+} from "./icons";
 import type {
   MfaConfirmation,
   Project,
@@ -302,7 +305,7 @@ function WorkspaceShell({
               className="utility-link"
               onClick={() => setDialog("workspaceTeams")}
             >
-              <Users size={17} aria-hidden="true" />
+              <TeamIcon size={17} aria-hidden="true" />
               Teams
             </button>
           )}
@@ -397,7 +400,7 @@ function WorkspaceShell({
                     setDialog("mfa");
                   }}
                 >
-                  <Shield size={16} />
+                  <AuthenticatorIcon size={16} />
                   {session.mfaEnabled
                     ? "Turn off two-factor authentication"
                     : "Set up two-factor authentication"}
@@ -447,7 +450,7 @@ function WorkspaceShell({
                     className="button secondary"
                     onClick={() => setDialog("projectMembers")}
                   >
-                    <Users size={17} />
+                    <AccessIcon size={17} />
                     Access
                   </button>
                 )}

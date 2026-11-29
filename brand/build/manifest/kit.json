@@ -1,0 +1,262 @@
+[
+ {
+  "collection": "screens",
+  "file": "screens/board.png",
+  "slug": "board",
+  "name": "Board",
+  "description": "Columns are warps: each column's name sits on its thread, and every card carries it down its edge. Four columns fit at 1440 px.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/board-dark.png",
+  "slug": "board-dark",
+  "name": "Board, dark",
+  "description": "The same board in dark mode: light indigo, the canvas exactly #121316.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/board-move.png",
+  "slug": "board-move",
+  "name": "Moving a card without a mouse",
+  "description": "A card's menu: Move to, with the current column ticked. After a move, a toast with Undo, and the orange weft on the card that landed.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/list.png",
+  "slug": "list",
+  "name": "List",
+  "description": "Status as a shape and a word, overdue and due-soon dates, active filters as chips; results stay on screen while a search runs.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/issue.png",
+  "slug": "issue",
+  "name": "Issue",
+  "description": "The drawer: status, priority, assignee, due, created and updated, the description, and the activity on one thread.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/new-issue.png",
+  "slug": "new-issue",
+  "name": "New issue",
+  "description": "The error sits under the field that caused it; the dialog opens with focus in Title; Create another for runs of issues.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/project-access.png",
+  "slug": "project-access",
+  "name": "Project access",
+  "description": "A people picker instead of typed usernames, a role on every row, and what each role can do.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/remove-access.png",
+  "slug": "remove-access",
+  "name": "Removing someone",
+  "description": "A confirmation that names the person, the project and what they lose; the button says what it does.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/teams.png",
+  "slug": "teams",
+  "name": "Teams",
+  "description": "A list of teams with member counts, one team open, Lead explained; adding someone confirms with Undo.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/mcp.png",
+  "slug": "mcp",
+  "name": "MCP connections",
+  "description": "The token shown once, with Copy and a check that it was saved; actions grouped, role limits explained; expiry in plain words.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/sign-in.png",
+  "slug": "sign-in",
+  "name": "Sign in",
+  "description": "The form beside the woven panel: indigo warps, steel wefts, and one orange weft crossing.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/sign-in-code.png",
+  "slug": "sign-in-code",
+  "name": "Sign in, second step",
+  "description": "Its own calm step for the authenticator code, not a red error under the password.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/two-factor-setup.png",
+  "slug": "two-factor-setup",
+  "name": "Turning on two-factor sign-in",
+  "description": "A QR code, the key in groups of four with Copy, and a six-box code field.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/recovery-codes.png",
+  "slug": "recovery-codes",
+  "name": "Recovery codes",
+  "description": "Copy and Download, and Continue only after confirming the codes are saved.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/admin-accounts.png",
+  "slug": "admin-accounts",
+  "name": "Accounts",
+  "description": "Status pills with a shape each; the account drawer with its next step first and a separate danger zone.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/audit-log.png",
+  "slug": "audit-log",
+  "name": "Audit log",
+  "description": "Sentences instead of event codes, readable sources, relative times with the exact time and zone on hover, filters and pages.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/empty-project.png",
+  "slug": "empty-project",
+  "name": "A project with no issues",
+  "description": "An empty state that says what an issue is and offers the next two actions.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/first-run-setup.png",
+  "slug": "first-run-setup",
+  "name": "First-run setup",
+  "description": "The command with Copy, and a page that moves on by itself once the first account exists.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/phone.png",
+  "slug": "phone",
+  "name": "Phone",
+  "description": "One column at a time with tabs, New issue within thumb reach, the issue as a sheet with Move to.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "ui-kit",
+  "file": "ui/charweave.css",
+  "slug": "charweave-css",
+  "name": "charweave.css",
+  "description": "The components the screens are built from, on the token file and the --cw-* names. Plain CSS: lift rules into styles.css.",
+  "tags": [
+   "css"
+  ]
+ },
+ {
+  "collection": "ui-kit",
+  "file": "ui-inventory.md",
+  "slug": "ui-inventory",
+  "name": "UI inventory and audit",
+  "description": "Every current screen, component and icon, and 50 UX problems with file and line.",
+  "tags": [
+   "audit"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/IBMPlexSans[wdth,wght].ttf",
+  "slug": "ibm-plex-sans",
+  "name": "IBM Plex Sans, variable",
+  "description": "The interface and titles. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/IBMPlexMono-Regular.ttf",
+  "slug": "ibm-plex-mono-regular",
+  "name": "IBM Plex Mono Regular",
+  "description": "Issue keys, tokens, commands. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/IBMPlexMono-Medium.ttf",
+  "slug": "ibm-plex-mono-medium",
+  "name": "IBM Plex Mono Medium",
+  "description": "Issue keys on cards. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/IBMPlexMono-SemiBold.ttf",
+  "slug": "ibm-plex-mono-semibold",
+  "name": "IBM Plex Mono SemiBold",
+  "description": "Project key chips. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/Vazirmatn[wght].ttf",
+  "slug": "vazirmatn",
+  "name": "Vazirmatn, variable",
+  "description": "Persian names inside the interface. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ }
+]

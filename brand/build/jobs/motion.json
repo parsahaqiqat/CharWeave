@@ -1,0 +1,20 @@
+[
+{
+"kind": "svg",
+"src": "motion/charweave-weave.svg",
+"out": "motion/charweave-weave",
+"width": 1200,
+"bg": "#FFFFFF",
+"dur": 3.12,
+"fps": 30
+},
+{
+"kind": "svg",
+"src": "motion/charweave-symbol-weave.svg",
+"out": "motion/charweave-symbol-weave",
+"width": 512,
+"bg": "#FFFFFF",
+"dur": 2.32,
+"fps": 30
+}
+]

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Shield, UserRoundMinus, Users } from "lucide-react";
+import { Plus, Shield, UserRoundMinus, Users } from "./icons";
 import type {
   Account,
   AuditEvent,

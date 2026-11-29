@@ -1,0 +1,36 @@
+{
+ "$description": "CharWeave motion. Nothing loops except the loader; everything respects prefers-reduced-motion (show the end state).",
+ "card": {
+  "fade_and_scale": "280ms",
+  "from_scale": 0.92,
+  "ease": "cubic-bezier(.2,.8,.2,1)"
+ },
+ "warps": {
+  "start": "300ms",
+  "each": "340ms",
+  "stagger": "120ms",
+  "direction": "top to bottom"
+ },
+ "wefts": {
+  "start": "950ms",
+  "each": "420ms",
+  "stagger": "200ms",
+  "direction": "start to end, over and under"
+ },
+ "word": {
+  "start": "2120ms",
+  "each": "400ms",
+  "slide": "24px from the start side"
+ },
+ "in_the_app": {
+  "card_moves_column": "240ms (--motion-pass), cubic-bezier(.2,.8,.2,1); the card that landed shows a 3px orange weft along its bottom for 2s",
+  "toast": "rises 8px and fades in over 180ms; stays 6s, or until Undo; pauses while hovered or focused",
+  "drawer": "slides in from the end edge over 320ms (--motion-slide)",
+  "reduced_motion": "cards and the drawer appear in place; the loader shows the woven state still"
+ },
+ "durations_total": {
+  "symbol": "2.32s",
+  "lockup": "3.12s",
+  "loader_loop": "1.4s"
+ }
+}

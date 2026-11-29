@@ -11,6 +11,36 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../../../packages/ui/tokens/IBMPlexSans-Variable.ttf")
+    format("truetype");
+  font-weight: 100 700;
+  font-stretch: 85% 100%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../../../packages/ui/tokens/IBMPlexMono-Regular.ttf")
+    format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../../../packages/ui/tokens/IBMPlexMono-Medium.ttf")
+    format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../../../packages/ui/tokens/IBMPlexMono-SemiBold.ttf")
+    format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
   --cw-canvas: var(--color-bg);
@@ -38,7 +68,7 @@
   --cw-priority-low: var(--cw-info);
   --cw-font-body: var(--font-text);
   --cw-font-heading: var(--font-display);
-  --cw-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --cw-font-mono: var(--font-mono);
   --cw-text-xs: var(--size-caption);
   --cw-text-sm: var(--size-small);
   --cw-text-base: var(--size-body);
@@ -148,7 +178,7 @@ a {
   color: var(--cw-accent-foreground);
 }
 .button.primary:hover {
-  background: var(--palette-orange-light);
+  background: var(--color-accent-hover);
 }
 .button.secondary {
   background: var(--cw-surface);
@@ -196,13 +226,15 @@ a {
   white-space: nowrap;
 }
 .brand-mark {
-  display: grid;
-  place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
-  color: var(--cw-accent-foreground);
-  background: var(--cw-accent);
-  border-radius: var(--cw-radius-md);
+  display: block;
+  inline-size: 28px;
+  block-size: 28px;
+}
+.brand-word {
+  display: block;
+  inline-size: auto;
+  block-size: 17px;
+  color: var(--cw-text);
 }
 .avatar {
   display: inline-grid;
@@ -289,137 +321,26 @@ a {
   margin-block-start: var(--space-3);
 }
 .auth-brand-side {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(20px, 6vh, 68px);
-  isolation: isolate;
   padding: clamp(30px, 5vw, 84px);
-  background: var(--palette-night-ground);
+  padding-block-start: clamp(60px, 14vh, 120px);
+  background: var(--palette-night-ground) url("/brand/sign-in-panel.svg") center
+    bottom / cover no-repeat;
   color: var(--palette-night-text);
-}
-.auth-brand-side::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(0deg, var(--palette-night-ground), transparent 70%),
-    repeating-linear-gradient(
-      to right,
-      transparent 0 43px,
-      var(--palette-night-line) 43px 44px
-    ),
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 43px,
-      var(--palette-night-line) 43px 44px
-    );
-  opacity: 0.48;
-}
-.auth-art {
-  max-inline-size: 540px;
-  inline-size: 100%;
-}
-.art-board {
-  padding: var(--space-5);
-  border: 1px solid var(--palette-night-line);
-  border-radius: var(--radius-large);
-  background: var(--palette-night-raised);
-  box-shadow: var(--shadow-dialog);
-}
-.art-board-bar {
-  color: var(--palette-orange-light);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-block-end: var(--space-4);
-}
-.art-board-bar svg {
-  margin-inline-end: auto;
-}
-.art-board-bar i {
-  inline-size: 7px;
-  block-size: 7px;
-  background: var(--palette-night-muted);
-  opacity: 0.5;
-  border-radius: 50%;
-}
-.art-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-.art-columns > div {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  min-block-size: clamp(102px, 13vw, 165px);
-  background: var(--palette-night-ground);
-  border-radius: var(--cw-radius-sm);
-}
-.art-columns div > i {
-  inline-size: 42%;
-  block-size: 5px;
-  margin-block-end: var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--palette-night-muted);
-}
-.art-card {
-  padding: var(--space-3);
-  display: grid;
-  align-content: center;
-  gap: 5px;
-  border-radius: var(--cw-radius-sm);
-  border: 1px solid var(--palette-night-line);
-  background: var(--palette-night-raised);
-  min-block-size: 44px;
-}
-.art-card b {
-  inline-size: 78%;
-  block-size: 4px;
-  background: var(--palette-night-muted);
-  opacity: 0.65;
-  border-radius: var(--radius-pill);
-}
-.art-card b:last-child {
-  inline-size: 52%;
-  opacity: 0.38;
-}
-.art-card.active {
-  border: 1px solid var(--cw-accent);
-}
-.art-card.active b:first-child {
-  background: var(--cw-accent);
-  opacity: 1;
-}
-.art-card.finished {
-  color: var(--palette-orange-light);
 }
 .auth-brand-copy {
   max-inline-size: 540px;
 }
 .auth-brand-copy h2 {
-  font-size: clamp(30px, 3.5vw, 54px);
-  font-weight: 550;
-  letter-spacing: -0.075em;
-  text-wrap: balance;
+  font-size: clamp(32px, 4.4vw, 62px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
 }
 .auth-brand-copy p {
   color: var(--palette-night-muted);
-  margin-block-start: var(--space-3);
+  margin-block-start: var(--space-4);
   font-size: var(--cw-text-lg);
-}
-.auth-decoration {
-  position: absolute;
-  inset-block-end: var(--space-6);
-  inset-inline-end: var(--space-6);
-  transform: rotate(-35deg);
-  color: var(--palette-orange-light);
-  opacity: 0.6;
+  max-inline-size: 34ch;
 }
 
 .shell {
@@ -848,20 +769,32 @@ a {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: min(var(--layout-column), 85vw);
+  overflow-x: auto;
+  padding: var(--space-1);
+  padding-block-end: var(--space-4);
+  scroll-snap-type: inline proximity;
   align-items: start;
   gap: var(--space-4);
 }
 .board:has(> :only-child) {
-  grid-template-columns: minmax(0, 1fr);
-  max-inline-size: 440px;
+  grid-auto-columns: minmax(0, 1fr);
+  max-inline-size: var(--layout-column);
 }
 .board-column {
-  min-block-size: min(54vh, 530px);
+  --cw-column-thread: var(--color-thread-todo);
   min-inline-size: 0;
+  scroll-snap-align: start;
   border: 1px solid var(--cw-border);
   border-radius: var(--radius-large);
   background: var(--cw-surface-raised);
+}
+.board-column.in_progress {
+  --cw-column-thread: var(--color-thread-progress);
+}
+.board-column.done {
+  --cw-column-thread: var(--color-thread-done);
 }
 .board-column.drop-target {
   outline: 2px solid var(--cw-focus-ring);
@@ -873,7 +806,9 @@ a {
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
   min-block-size: 51px;
-  border-block-end: 1px solid var(--cw-border);
+  border-block-end: var(--thread-width) solid var(--cw-column-thread);
+  margin-inline: var(--space-2);
+  padding-inline: var(--space-1);
 }
 .column-header h2 {
   min-inline-size: 0;
@@ -934,6 +869,9 @@ a {
   background: var(--cw-surface);
   border: 1px solid var(--cw-border);
   border-radius: var(--cw-radius-md);
+}
+.board-column .issue-card {
+  border-inline-start: var(--thread-width) solid var(--cw-column-thread);
 }
 .issue-card[draggable="true"] .drag-grip {
   cursor: grab;
@@ -1438,11 +1376,7 @@ a {
     flex-wrap: wrap;
   }
   .board {
-    grid-template-columns: 1fr;
     gap: var(--space-3);
-  }
-  .board-column {
-    min-block-size: 0;
   }
   .search-control {
     inline-size: min(144px, 38vw);
@@ -1531,4 +1465,32 @@ a {
   border-radius: var(--radius-large);
   padding: var(--space-3);
   min-inline-size: 0;
+}
+
+.card-move {
+  border-block-start: 1px solid var(--cw-border);
+  margin-block-start: var(--space-1);
+}
+.card-move summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 32px;
+  color: var(--cw-text-muted);
+  font-size: var(--cw-text-xs);
+  cursor: pointer;
+}
+.card-destinations {
+  display: grid;
+  gap: var(--space-1);
+}
+.auth-content .form-actions .secondary {
+  margin-block-end: var(--space-2);
+}
+@media (pointer: coarse) {
+  .column-header .icon-button,
+  .card-move summary,
+  .card-destinations .utility-link {
+    min-block-size: var(--layout-target);
+  }
 }

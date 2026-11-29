@@ -148,6 +148,8 @@ Set `CW_TEST_BROWSER_CHANNEL=chrome` to use an installed Google Chrome. The reco
 | [infra](infra)                           | Container builds, credential bootstrap, recovery, and Caddy configuration |
 | [tests](tests)                           | Unit, integration, recovery, browser, and design checks                   |
 
+The [CharWeave brand kit](brand/README.md) contains the design guidelines, tokens, and screen references.
+
 See the [product architecture](CharWeave_Product_Architecture_and_Implementation.md) for the planned feature scope and API design. When reporting a problem to the maintainers, include the revision, deployment profile, and steps to reproduce. Share only logs and screenshots with credentials and private workspace data removed.
 
 ## Licensing

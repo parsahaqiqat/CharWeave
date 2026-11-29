@@ -15,19 +15,21 @@ import {
   CheckCircle2,
   ChevronDown,
   Circle,
-  CircleAlert,
+  PriorityUrgent,
   CircleDot,
   CircleEllipsis,
   Equal,
   Flag,
   GripVertical,
   ListFilter,
+  MoveIcon,
   ListTodo,
   Pencil,
   Plus,
   SearchX,
   SquareCheck,
-} from "lucide-react";
+  Story,
+} from "./icons";
 import {
   issueTypes,
   priorities,
@@ -65,12 +67,12 @@ const statusIcons = {
   done: CheckCircle2,
 };
 const priorityIcons = {
-  urgent: CircleAlert,
+  urgent: PriorityUrgent,
   high: ArrowUp,
   normal: Equal,
   low: ArrowDown,
 };
-const typeIcons = { task: SquareCheck, bug: Bug, story: ListTodo };
+const typeIcons = { task: SquareCheck, bug: Bug, story: Story };
 const statusName = (value: BoardStatus, columns: BoardColumn[]) =>
   columns.find((column) => column.id === value)?.name ??
   statusLabels[value as keyof typeof statusLabels] ??
@@ -120,11 +122,15 @@ function IssueCard({
   onOpen,
   onDragStart,
   onDragEnd,
+  columns,
+  onMove,
 }: {
   item: Issue;
   onOpen: () => void;
   onDragStart?: (event: DragEvent) => void;
   onDragEnd: () => void;
+  columns: BoardColumn[];
+  onMove?: (status: BoardStatus) => void;
 }) {
   const Type = typeIcons[item.type];
   return (
@@ -155,6 +161,34 @@ function IssueCard({
           </span>
         )}
       </div>
+      {onMove && columns.length > 1 && (
+        <details className="card-move">
+          <summary aria-label={`Move ${item.key}`}>
+            <MoveIcon size={15} /> Move to
+          </summary>
+          <div className="card-destinations">
+            {columns
+              .filter(({ id }) => id !== item.status)
+              .map(({ id, name }) => (
+                <button
+                  type="button"
+                  key={id}
+                  className="utility-link"
+                  onClick={(event) => {
+                    const menu = event.currentTarget.closest("details");
+                    if (menu) {
+                      menu.open = false;
+                      menu.querySelector("summary")?.focus();
+                    }
+                    onMove(id);
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+          </div>
+        </details>
+      )}
     </article>
   );
 }
@@ -749,7 +783,12 @@ export function Issues({
             })}
           </DataTable>
         ) : (
-          <div className="board" aria-label="Issue board">
+          <div
+            className="board"
+            role="region"
+            tabIndex={0}
+            aria-label="Issue board"
+          >
             {columns
               .filter((status) => !search.status || status.id === search.status)
               .map((status) => {
@@ -821,6 +860,12 @@ export function Issues({
                         <IssueCard
                           key={item.id}
                           item={item}
+                          columns={columns}
+                          onMove={
+                            editable && !move.isPending
+                              ? (to) => transition(item, to)
+                              : undefined
+                          }
                           onOpen={() => {
                             move.reset();
                             update({ issue: item.id });

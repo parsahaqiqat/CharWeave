@@ -1,0 +1,782 @@
+[
+ {
+  "collection": "icons",
+  "file": "icons/svg/board.svg",
+  "slug": "board",
+  "name": "Board",
+  "description": "Replaces lucide Kanban.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/list.svg",
+  "slug": "list",
+  "name": "List",
+  "description": "Replaces lucide List.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/workspace.svg",
+  "slug": "workspace",
+  "name": "Workspace",
+  "description": "Replaces lucide Building2, LayoutGrid.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/project.svg",
+  "slug": "project",
+  "name": "Project",
+  "description": "Replaces lucide Folder.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/menu.svg",
+  "slug": "menu",
+  "name": "Menu",
+  "description": "Replaces lucide Menu.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/search.svg",
+  "slug": "search",
+  "name": "Search",
+  "description": "Replaces lucide Search.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/search-none.svg",
+  "slug": "search-none",
+  "name": "Nothing found",
+  "description": "Replaces lucide SearchX.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/chevron-down.svg",
+  "slug": "chevron-down",
+  "name": "Open",
+  "description": "Replaces lucide ChevronDown.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/chevron-up.svg",
+  "slug": "chevron-up",
+  "name": "Close",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/chevron-right.svg",
+  "slug": "chevron-right",
+  "name": "Next, breadcrumb",
+  "description": "Replaces lucide ChevronRight.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/chevron-left.svg",
+  "slug": "chevron-left",
+  "name": "Back",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/arrow-right.svg",
+  "slug": "arrow-right",
+  "name": "Go",
+  "description": "Replaces lucide ArrowRight.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/arrow-left.svg",
+  "slug": "arrow-left",
+  "name": "Back",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/external.svg",
+  "slug": "external",
+  "name": "Opens elsewhere",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/plus.svg",
+  "slug": "plus",
+  "name": "Add",
+  "description": "Replaces lucide Plus.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/minus.svg",
+  "slug": "minus",
+  "name": "Remove",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/close.svg",
+  "slug": "close",
+  "name": "Close",
+  "description": "Replaces lucide X.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/check.svg",
+  "slug": "check",
+  "name": "Done, saved",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/more.svg",
+  "slug": "more",
+  "name": "More actions",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/grip.svg",
+  "slug": "grip",
+  "name": "Drag",
+  "description": "Replaces lucide GripVertical.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/edit.svg",
+  "slug": "edit",
+  "name": "Rename, edit",
+  "description": "Replaces lucide Pencil.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/delete.svg",
+  "slug": "delete",
+  "name": "Delete",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/archive.svg",
+  "slug": "archive",
+  "name": "Archive",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/copy.svg",
+  "slug": "copy",
+  "name": "Copy",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/download.svg",
+  "slug": "download",
+  "name": "Download",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/undo.svg",
+  "slug": "undo",
+  "name": "Undo",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/move.svg",
+  "slug": "move",
+  "name": "Move to a column",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/column-add.svg",
+  "slug": "column-add",
+  "name": "Add a column",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/filter.svg",
+  "slug": "filter",
+  "name": "Filter",
+  "description": "Replaces lucide ListFilter.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/sort.svg",
+  "slug": "sort",
+  "name": "Sort",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/settings.svg",
+  "slug": "settings",
+  "name": "Settings",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/person.svg",
+  "slug": "person",
+  "name": "Account",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/members.svg",
+  "slug": "members",
+  "name": "Workspace members",
+  "description": "Replaces lucide Users.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/team.svg",
+  "slug": "team",
+  "name": "Teams",
+  "description": "Replaces lucide Users.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/person-add.svg",
+  "slug": "person-add",
+  "name": "Add a person",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/person-remove.svg",
+  "slug": "person-remove",
+  "name": "Remove a person",
+  "description": "Replaces lucide UserRoundMinus.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/access.svg",
+  "slug": "access",
+  "name": "Project access",
+  "description": "Replaces lucide Users (Access).",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/admin.svg",
+  "slug": "admin",
+  "name": "Administration",
+  "description": "Replaces lucide Shield.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/lock.svg",
+  "slug": "lock",
+  "name": "Private",
+  "description": "Replaces lucide LockKeyhole.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/key.svg",
+  "slug": "key",
+  "name": "Password",
+  "description": "Replaces lucide KeyRound.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/authenticator.svg",
+  "slug": "authenticator",
+  "name": "Two-factor authentication",
+  "description": "Replaces lucide Shield (2FA).",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/qr.svg",
+  "slug": "qr",
+  "name": "Scan a code",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/sign-in.svg",
+  "slug": "sign-in",
+  "name": "Sign in",
+  "description": "Replaces lucide LockKeyhole (sign-in).",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/sign-out.svg",
+  "slug": "sign-out",
+  "name": "Sign out",
+  "description": "Replaces lucide LogOut.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/connection.svg",
+  "slug": "connection",
+  "name": "MCP connections",
+  "description": "Replaces lucide Plug.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/code.svg",
+  "slug": "code",
+  "name": "Token, code",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/terminal.svg",
+  "slug": "terminal",
+  "name": "Command line",
+  "description": "Replaces lucide Terminal.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/server.svg",
+  "slug": "server",
+  "name": "Server",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/eye.svg",
+  "slug": "eye",
+  "name": "Show password",
+  "description": "Replaces lucide Eye.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/eye-off.svg",
+  "slug": "eye-off",
+  "name": "Hide password",
+  "description": "Replaces lucide EyeOff.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/type-task.svg",
+  "slug": "type-task",
+  "name": "Task",
+  "description": "Replaces lucide SquareCheck.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/type-bug.svg",
+  "slug": "type-bug",
+  "name": "Bug",
+  "description": "Replaces lucide Bug.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/type-story.svg",
+  "slug": "type-story",
+  "name": "Story",
+  "description": "Replaces lucide ListTodo (story).",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/issues.svg",
+  "slug": "issues",
+  "name": "Issues",
+  "description": "Replaces lucide ListTodo (empty state).",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/status-todo.svg",
+  "slug": "status-todo",
+  "name": "To do",
+  "description": "Replaces lucide Circle.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/status-progress.svg",
+  "slug": "status-progress",
+  "name": "In progress",
+  "description": "Replaces lucide CircleDot.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/status-review.svg",
+  "slug": "status-review",
+  "name": "Review",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/status-done.svg",
+  "slug": "status-done",
+  "name": "Done",
+  "description": "Replaces lucide CheckCircle2.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/empty.svg",
+  "slug": "empty",
+  "name": "Empty column",
+  "description": "Replaces lucide CircleEllipsis.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/priority-urgent.svg",
+  "slug": "priority-urgent",
+  "name": "Urgent",
+  "description": "Replaces lucide CircleAlert (priority).",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/priority-high.svg",
+  "slug": "priority-high",
+  "name": "High",
+  "description": "Replaces lucide ArrowUp.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/priority-normal.svg",
+  "slug": "priority-normal",
+  "name": "Normal",
+  "description": "Replaces lucide Equal.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/priority-low.svg",
+  "slug": "priority-low",
+  "name": "Low",
+  "description": "Replaces lucide ArrowDown.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/priority.svg",
+  "slug": "priority",
+  "name": "Priority",
+  "description": "Replaces lucide Flag.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/calendar.svg",
+  "slug": "calendar",
+  "name": "Due date",
+  "description": "Replaces lucide CalendarDays.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/due-soon.svg",
+  "slug": "due-soon",
+  "name": "Due soon, overdue",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/clock.svg",
+  "slug": "clock",
+  "name": "Time",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/activity.svg",
+  "slug": "activity",
+  "name": "Activity",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/alert.svg",
+  "slug": "alert",
+  "name": "Error",
+  "description": "Replaces lucide CircleAlert.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/warning.svg",
+  "slug": "warning",
+  "name": "Warning",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/info.svg",
+  "slug": "info",
+  "name": "Information",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/help.svg",
+  "slug": "help",
+  "name": "Help",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/sun.svg",
+  "slug": "sun",
+  "name": "Light",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icons",
+  "file": "icons/svg/moon.svg",
+  "slug": "moon",
+  "name": "Dark",
+  "description": "New: for the redesigned screens.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icon-files",
+  "file": "icons/icons.svg",
+  "slug": "sprite",
+  "name": "Icon sprite",
+  "description": "Every icon as a <symbol id=\"cw-name\">, for apps/web/public/brand/.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icon-files",
+  "file": "icons/icons.tsx",
+  "slug": "icons-tsx",
+  "name": "icons.tsx",
+  "description": "A React <Icon name> that reads the sprite.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icon-files",
+  "file": "icons/lucide-map.md",
+  "slug": "lucide-map",
+  "name": "Lucide map",
+  "description": "Each lucide icon the app uses and its replacement.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "icon-files",
+  "file": "icons/preview.png",
+  "slug": "preview",
+  "name": "All icons",
+  "description": "The whole set at 36 px.",
+  "tags": [
+   "icon"
+  ]
+ }
+]

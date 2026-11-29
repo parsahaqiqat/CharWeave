@@ -166,6 +166,33 @@ test("signed-in users create and move issues across board and list views", async
       .getByRole("region", { name: "Done", exact: true })
       .getByRole("button", { name: "Ship the workspace foundation" }),
   ).toBeVisible();
+  const done = page.getByRole("region", { name: "Done", exact: true });
+  const moveMenu = done.getByLabel(`Move ${key}-1`);
+  await moveMenu.focus();
+  await page.keyboard.press("Enter");
+  const moved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/transition") &&
+      response.request().method() === "POST",
+  );
+  await done
+    .getByRole("button", { name: "Ready for review", exact: true })
+    .press("Enter");
+  expect((await moved).ok()).toBeTruthy();
+  const review = page.getByRole("region", {
+    name: "Ready for review",
+    exact: true,
+  });
+  await review.getByLabel(`Move ${key}-1`).press("Enter");
+  const restored = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/transition") &&
+      response.request().method() === "POST",
+  );
+  await review
+    .getByRole("button", { name: "Done", exact: true })
+    .press("Enter");
+  expect((await restored).ok()).toBeTruthy();
   const boardA11y = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();

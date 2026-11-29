@@ -1,10 +1,4 @@
-import {
-  ArrowRight,
-  CheckCircle2,
-  LockKeyhole,
-  PanelTop,
-  Terminal,
-} from "lucide-react";
+import { AuthenticatorIcon, SignIn, Terminal } from "./icons";
 import type { Session } from "@charweave/contracts";
 import { useState } from "react";
 import { api, RequestError } from "./api";
@@ -28,7 +22,10 @@ export function Login({
   onCheckSetup: () => void;
 }) {
   const changing = Boolean(session?.user.mustChangePassword);
-  const [showCode, setShowCode] = useState(false);
+  const [challenge, setChallenge] = useState<{
+    username: string;
+    password: string;
+  }>();
   return (
     <main className="auth-page">
       <section className="auth-form-side">
@@ -37,8 +34,10 @@ export function Login({
           <div className="auth-icon">
             {setupRequired ? (
               <Terminal size={23} aria-hidden="true" />
+            ) : challenge ? (
+              <AuthenticatorIcon size={23} aria-hidden="true" />
             ) : (
-              <LockKeyhole size={23} aria-hidden="true" />
+              <SignIn size={23} aria-hidden="true" />
             )}
           </div>
           {setupRequired ? (
@@ -62,6 +61,36 @@ export function Login({
                 {checkingSetup ? "Checking…" : "Check setup"}
               </button>
             </div>
+          ) : challenge ? (
+            <>
+              <h1>Two-factor sign-in</h1>
+              <p>
+                Enter the code from your authenticator app or a recovery code.
+              </p>
+              <AsyncForm
+                key="two-factor"
+                submitLabel="Continue"
+                cancel={() => setChallenge(undefined)}
+                onSubmit={async (form) => {
+                  const updated = await api<Session>("/auth/login", {
+                    method: "POST",
+                    body: { ...challenge, code: field(form, "code") },
+                  });
+                  setChallenge(undefined);
+                  onSession(updated);
+                }}
+              >
+                <Field label="Authenticator or recovery code">
+                  <input
+                    name="code"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    maxLength={24}
+                    required
+                  />
+                </Field>
+              </AsyncForm>
+            </>
           ) : (
             <>
               <h1>
@@ -75,6 +104,7 @@ export function Login({
                     : "Use the account provided by your administrator."}
               </p>
               <AsyncForm
+                key="credentials"
                 submitLabel={changing ? "Change password" : "Sign in"}
                 onSubmit={async (form) => {
                   const currentPassword = field(form, "current-password");
@@ -93,7 +123,6 @@ export function Login({
                           body: {
                             username: field(form, "username"),
                             password: currentPassword,
-                            code: field(form, "code") || undefined,
                           },
                         });
                     onSession(updated);
@@ -101,8 +130,13 @@ export function Login({
                     if (
                       error instanceof RequestError &&
                       error.code === "MFA_REQUIRED"
-                    )
-                      setShowCode(true);
+                    ) {
+                      setChallenge({
+                        username: field(form, "username"),
+                        password: currentPassword,
+                      });
+                      return;
+                    }
                     throw error;
                   }
                 }}
@@ -123,16 +157,6 @@ export function Login({
                   label={changing ? "Temporary password" : "Password"}
                   autoComplete="current-password"
                 />
-                {showCode && !changing && (
-                  <Field label="Authenticator or recovery code">
-                    <input
-                      name="code"
-                      autoComplete="one-time-code"
-                      maxLength={24}
-                      required
-                    />
-                  </Field>
-                )}
                 {changing && (
                   <PasswordField
                     label="New password"
@@ -156,48 +180,14 @@ export function Login({
         <footer>CharWeave by Chartaab</footer>
       </section>
       <aside className="auth-brand-side">
-        <div className="auth-art" aria-hidden="true">
-          <div className="art-board">
-            <div className="art-board-bar">
-              <PanelTop size={20} />
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="art-columns">
-              <div>
-                <i />
-                <div className="art-card">
-                  <b />
-                  <b />
-                </div>
-                <div className="art-card">
-                  <b />
-                  <b />
-                </div>
-              </div>
-              <div>
-                <i />
-                <div className="art-card active">
-                  <b />
-                  <b />
-                </div>
-              </div>
-              <div>
-                <i />
-                <div className="art-card finished">
-                  <CheckCircle2 size={21} />
-                  <b />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
         <div className="auth-brand-copy">
-          <h2>Plan and track your team’s work.</h2>
-          <p>A self-hosted workspace for projects and issues.</p>
+          <h2>
+            Every issue,
+            <br />
+            from To do to Done.
+          </h2>
+          <p>A workspace for your team’s projects, on a server you run.</p>
         </div>
-        <ArrowRight className="auth-decoration" aria-hidden="true" />
       </aside>
     </main>
   );
