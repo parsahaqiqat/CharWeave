@@ -7,16 +7,21 @@ import {
   useState,
 } from "react";
 import type { AriaAttributes, FormEvent, ReactNode } from "react";
-import { CircleAlert, Eye, EyeOff, Layers, X } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, X } from "lucide-react";
 import { errorMessage } from "./api";
+import { Wordmark } from "./brand";
 
 export function Brand() {
   return (
     <div className="brand">
-      <span className="brand-mark">
-        <Layers aria-hidden="true" size={19} />
-      </span>
-      <span>CharWeave</span>
+      <img
+        className="brand-mark"
+        src="/brand/symbol.svg"
+        alt=""
+        width={28}
+        height={28}
+      />
+      <Wordmark />
     </div>
   );
 }

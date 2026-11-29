@@ -11,6 +11,36 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../../../packages/ui/tokens/IBMPlexSans-Variable.ttf")
+    format("truetype");
+  font-weight: 100 700;
+  font-stretch: 85% 100%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../../../packages/ui/tokens/IBMPlexMono-Regular.ttf")
+    format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../../../packages/ui/tokens/IBMPlexMono-Medium.ttf")
+    format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../../../packages/ui/tokens/IBMPlexMono-SemiBold.ttf")
+    format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
   --cw-canvas: var(--color-bg);
@@ -38,7 +68,7 @@
   --cw-priority-low: var(--cw-info);
   --cw-font-body: var(--font-text);
   --cw-font-heading: var(--font-display);
-  --cw-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --cw-font-mono: var(--font-mono);
   --cw-text-xs: var(--size-caption);
   --cw-text-sm: var(--size-small);
   --cw-text-base: var(--size-body);
@@ -148,7 +178,7 @@ a {
   color: var(--cw-accent-foreground);
 }
 .button.primary:hover {
-  background: var(--palette-orange-light);
+  background: var(--color-accent-hover);
 }
 .button.secondary {
   background: var(--cw-surface);
@@ -196,13 +226,15 @@ a {
   white-space: nowrap;
 }
 .brand-mark {
-  display: grid;
-  place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
-  color: var(--cw-accent-foreground);
-  background: var(--cw-accent);
-  border-radius: var(--cw-radius-md);
+  display: block;
+  inline-size: 28px;
+  block-size: 28px;
+}
+.brand-word {
+  display: block;
+  inline-size: auto;
+  block-size: 17px;
+  color: var(--cw-text);
 }
 .avatar {
   display: inline-grid;
