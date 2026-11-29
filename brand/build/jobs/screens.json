@@ -1,0 +1,116 @@
+[
+{
+"html": "screens/html/board.html",
+"png": "screens/board.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/board-dark.html",
+"png": "screens/board-dark.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/board-move.html",
+"png": "screens/board-move.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/list.html",
+"png": "screens/list.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/issue.html",
+"png": "screens/issue.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/new-issue.html",
+"png": "screens/new-issue.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/project-access.html",
+"png": "screens/project-access.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/remove-access.html",
+"png": "screens/remove-access.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/teams.html",
+"png": "screens/teams.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/mcp.html",
+"png": "screens/mcp.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/sign-in.html",
+"png": "screens/sign-in.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/sign-in-code.html",
+"png": "screens/sign-in-code.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/two-factor-setup.html",
+"png": "screens/two-factor-setup.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/recovery-codes.html",
+"png": "screens/recovery-codes.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/admin-accounts.html",
+"png": "screens/admin-accounts.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/audit-log.html",
+"png": "screens/audit-log.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/empty-project.html",
+"png": "screens/empty-project.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/first-run-setup.html",
+"png": "screens/first-run-setup.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/phone.html",
+"png": "screens/phone.png",
+"sel": "#frame",
+"scale": 1.5
+}
+]

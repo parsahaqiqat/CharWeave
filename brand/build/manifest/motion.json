@@ -1,0 +1,96 @@
+[
+ {
+  "collection": "motion",
+  "file": "motion/charweave-weave.svg",
+  "slug": "weave-svg",
+  "name": "The logo weaves itself",
+  "description": "Animated SVG: card, warps, wefts, then the word. Plays once.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion",
+  "file": "motion/charweave-symbol-weave.svg",
+  "slug": "symbol-weave-svg",
+  "name": "The symbol weaves itself",
+  "description": "Animated SVG, the card alone, for splash and launch.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion",
+  "file": "motion/loader.svg",
+  "slug": "loader",
+  "name": "Loader",
+  "description": "Three warps and one weft passing through, looping; for waits over 400 ms.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion",
+  "file": "motion/loader-dark.svg",
+  "slug": "loader-dark",
+  "name": "Loader, dark",
+  "description": "The same on dark surfaces.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion",
+  "file": "motion/motion-spec.json",
+  "slug": "motion-spec",
+  "name": "motion-spec.json",
+  "description": "Timings, easing, and how the app moves cards, toasts and the drawer.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion-video",
+  "file": "motion/charweave-weave.mp4",
+  "slug": "weave-mp4",
+  "name": "The logo weaves itself, MP4",
+  "description": "Rendered frame by frame from the SVG.",
+  "tags": [
+   "motion",
+   "video"
+  ]
+ },
+ {
+  "collection": "motion-video",
+  "file": "motion/charweave-weave.gif",
+  "slug": "weave-gif",
+  "name": "The logo weaves itself, GIF",
+  "description": "Rendered frame by frame from the SVG.",
+  "tags": [
+   "motion",
+   "video"
+  ]
+ },
+ {
+  "collection": "motion-video",
+  "file": "motion/charweave-symbol-weave.mp4",
+  "slug": "symbol-weave-mp4",
+  "name": "The symbol weaves itself, MP4",
+  "description": "Rendered frame by frame from the SVG.",
+  "tags": [
+   "motion",
+   "video"
+  ]
+ },
+ {
+  "collection": "motion-video",
+  "file": "motion/charweave-symbol-weave.gif",
+  "slug": "symbol-weave-gif",
+  "name": "The symbol weaves itself, GIF",
+  "description": "Rendered frame by frame from the SVG.",
+  "tags": [
+   "motion",
+   "video"
+  ]
+ }
+]

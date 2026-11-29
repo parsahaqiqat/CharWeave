@@ -1,0 +1,445 @@
+{
+ "$description": "CharWeave, light mode.",
+ "color": {
+  "bg": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "hex": "#ffffff"
+   }
+  },
+  "surface": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "hex": "#ffffff"
+   }
+  },
+  "raised": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9569,
+     0.9569,
+     0.9647
+    ],
+    "hex": "#f4f4f6"
+   }
+  },
+  "sunken": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9255,
+     0.9255,
+     0.9373
+    ],
+    "hex": "#ececef"
+   }
+  },
+  "line": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8941,
+     0.8941,
+     0.9098
+    ],
+    "hex": "#e4e4e8"
+   }
+  },
+  "text": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0863,
+     0.0902,
+     0.1059
+    ],
+    "hex": "#16171b"
+   }
+  },
+  "muted": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.3843,
+     0.3922,
+     0.4235
+    ],
+    "hex": "#62646c"
+   }
+  },
+  "faint": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.7216,
+     0.7294,
+     0.7569
+    ],
+    "hex": "#b8bac1"
+   }
+  },
+  "accent": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1647,
+     0.2275,
+     0.549
+    ],
+    "hex": "#2a3a8c"
+   },
+   "$description": "The warp's indigo: the one primary action per screen."
+  },
+  "on-accent": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "hex": "#ffffff"
+   }
+  },
+  "accent-hover": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1216,
+     0.1686,
+     0.4196
+    ],
+    "hex": "#1f2b6b"
+   },
+   "$description": "The accent under the pointer."
+  },
+  "accent-soft": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9098,
+     0.9176,
+     0.9608
+    ],
+    "hex": "#e8eaf5"
+   }
+  },
+  "link": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1647,
+     0.2275,
+     0.549
+    ],
+    "hex": "#2a3a8c"
+   }
+  },
+  "focus": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1647,
+     0.2275,
+     0.549
+    ],
+    "hex": "#2a3a8c"
+   }
+  },
+  "selected": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9098,
+     0.9176,
+     0.9608
+    ],
+    "hex": "#e8eaf5"
+   },
+   "$description": "A selected row or card's ground."
+  },
+  "hole": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1804,
+     0.1882,
+     0.2118
+    ],
+    "hex": "#2e3036"
+   }
+  },
+  "chad": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.3569,
+     0.1373
+    ],
+    "hex": "#ff5b23"
+   }
+  },
+  "weft": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.3569,
+     0.1373
+    ],
+    "hex": "#ff5b23"
+   },
+   "$description": "Chartaab's orange: the thread that just moved, the Chartaab line."
+  },
+  "weft-text": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.7216,
+     0.2275,
+     0.0471
+    ],
+    "hex": "#b83a0c"
+   }
+  },
+  "thread": {
+   "todo": {
+    "$type": "color",
+    "$value": {
+     "colorSpace": "srgb",
+     "components": [
+      0.7216,
+      0.7294,
+      0.7569
+     ],
+     "hex": "#b8bac1"
+    },
+    "$description": "The To do thread."
+   },
+   "progress": {
+    "$type": "color",
+    "$value": {
+     "colorSpace": "srgb",
+     "components": [
+      0.1647,
+      0.2275,
+      0.549
+     ],
+     "hex": "#2a3a8c"
+    },
+    "$description": "The In progress thread."
+   },
+   "review": {
+    "$type": "color",
+    "$value": {
+     "colorSpace": "srgb",
+     "components": [
+      0.8902,
+      0.6431,
+      0.1686
+     ],
+     "hex": "#e3a42b"
+    },
+    "$description": "The Review thread."
+   },
+   "done": {
+    "$type": "color",
+    "$value": {
+     "colorSpace": "srgb",
+     "components": [
+      0.1176,
+      0.6196,
+      0.3529
+     ],
+     "hex": "#1e9e5a"
+    },
+    "$description": "The Done thread."
+   }
+  },
+  "status": {
+   "ok": {
+    "bg": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.8824,
+       0.9608,
+       0.9176
+      ],
+      "hex": "#e1f5ea"
+     }
+    },
+    "mark": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.1176,
+       0.6196,
+       0.3529
+      ],
+      "hex": "#1e9e5a"
+     }
+    },
+    "text": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.0745,
+       0.4392,
+       0.2471
+      ],
+      "hex": "#13703f"
+     }
+    }
+   },
+   "wait": {
+    "bg": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       1.0,
+       0.9529,
+       0.8392
+      ],
+      "hex": "#fff3d6"
+     }
+    },
+    "mark": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.949,
+       0.6314,
+       0.0
+      ],
+      "hex": "#f2a100"
+     }
+    },
+    "text": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.5216,
+       0.3412,
+       0.0
+      ],
+      "hex": "#855700"
+     }
+    }
+   },
+   "bad": {
+    "bg": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.9882,
+       0.898,
+       0.9059
+      ],
+      "hex": "#fce5e7"
+     }
+    },
+    "mark": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.851,
+       0.1765,
+       0.2275
+      ],
+      "hex": "#d92d3a"
+     }
+    },
+    "text": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.6627,
+       0.1176,
+       0.1647
+      ],
+      "hex": "#a91e2a"
+     }
+    }
+   },
+   "info": {
+    "bg": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.9098,
+       0.9176,
+       0.9608
+      ],
+      "hex": "#e8eaf5"
+     }
+    },
+    "mark": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.2902,
+       0.3569,
+       0.7686
+      ],
+      "hex": "#4a5bc4"
+     }
+    },
+    "text": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.1647,
+       0.2275,
+       0.549
+      ],
+      "hex": "#2a3a8c"
+     }
+    }
+   }
+  }
+ }
+}

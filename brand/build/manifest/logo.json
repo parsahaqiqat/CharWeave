@@ -1,0 +1,478 @@
+[
+ {
+  "collection": "logo",
+  "file": "logo/charweave.svg",
+  "slug": "logo",
+  "name": "Card and word",
+  "description": "The logo: the woven card beside the word drawn in Chartaab's pen.",
+  "tags": [
+   "logo",
+   "color"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave.png",
+  "slug": "logo-png",
+  "name": "Card and word, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "color"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-white.svg",
+  "slug": "logo-white",
+  "name": "Card and word, on dark",
+  "description": "On dark grounds the word turns white and the card stays paper.",
+  "tags": [
+   "logo",
+   "white"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-white.png",
+  "slug": "logo-white-png",
+  "name": "Card and word, on dark, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "white"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-mono.svg",
+  "slug": "logo-mono",
+  "name": "Card and word, one colour",
+  "description": "One colour, for stamps and engraving: the gaps carry the weave.",
+  "tags": [
+   "logo",
+   "mono"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-mono.png",
+  "slug": "logo-mono-png",
+  "name": "Card and word, one colour, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "mono"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-mono-white.svg",
+  "slug": "logo-mono-white",
+  "name": "Card and word, one colour, white",
+  "description": "White on a dark or photographic ground.",
+  "tags": [
+   "logo",
+   "mono-white"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-mono-white.png",
+  "slug": "logo-mono-white-png",
+  "name": "Card and word, one colour, white, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "mono-white"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-stacked.svg",
+  "slug": "stacked",
+  "name": "Stacked",
+  "description": "The card above the word, for square spaces.",
+  "tags": [
+   "logo",
+   "stacked"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-stacked.png",
+  "slug": "stacked-png",
+  "name": "Stacked, PNG",
+  "description": "1200 px wide, transparent.",
+  "tags": [
+   "logo",
+   "stacked"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-stacked-white.svg",
+  "slug": "stacked-white",
+  "name": "Stacked, on dark",
+  "description": "The card above the word, for square spaces.",
+  "tags": [
+   "logo",
+   "stacked"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-stacked-white.png",
+  "slug": "stacked-white-png",
+  "name": "Stacked, on dark, PNG",
+  "description": "1200 px wide.",
+  "tags": [
+   "logo",
+   "stacked"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-wordmark-ink.svg",
+  "slug": "wordmark-ink",
+  "name": "Wordmark, ink",
+  "description": "The word alone: Char is Chartaab's own four letters, the W and the v are threads.",
+  "tags": [
+   "logo",
+   "wordmark"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-wordmark-ink.png",
+  "slug": "wordmark-ink-png",
+  "name": "Wordmark, ink, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "wordmark"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-wordmark-white.svg",
+  "slug": "wordmark-white",
+  "name": "Wordmark, white",
+  "description": "The word alone: Char is Chartaab's own four letters, the W and the v are threads.",
+  "tags": [
+   "logo",
+   "wordmark"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-wordmark-white.png",
+  "slug": "wordmark-white-png",
+  "name": "Wordmark, white, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "wordmark"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-wordmark-indigo.svg",
+  "slug": "wordmark-indigo",
+  "name": "Wordmark, indigo",
+  "description": "The word alone: Char is Chartaab's own four letters, the W and the v are threads.",
+  "tags": [
+   "logo",
+   "wordmark"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-wordmark-indigo.png",
+  "slug": "wordmark-indigo-png",
+  "name": "Wordmark, indigo, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "wordmark"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-endorsed.svg",
+  "slug": "endorsed",
+  "name": "With the Chartaab line",
+  "description": "For the sign-in page, the README, the download page and documents.",
+  "tags": [
+   "logo",
+   "endorsed"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-endorsed.png",
+  "slug": "endorsed-png",
+  "name": "With the Chartaab line, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "endorsed"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-endorsed-white.svg",
+  "slug": "endorsed-white",
+  "name": "With the Chartaab line, on dark",
+  "description": "For the sign-in page, the README, the download page and documents.",
+  "tags": [
+   "logo",
+   "endorsed"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-endorsed-white.png",
+  "slug": "endorsed-white-png",
+  "name": "With the Chartaab line, on dark, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "endorsed"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-clear-space.svg",
+  "slug": "clear-space",
+  "name": "Clear space",
+  "description": "Keep one thread's pitch, a quarter of the card, clear on every side.",
+  "tags": [
+   "logo",
+   "rules"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-clear-space.png",
+  "slug": "clear-space-png",
+  "name": "Clear space, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "rules"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-symbol.svg",
+  "slug": "symbol",
+  "name": "Symbol",
+  "description": "Plain weave cut to Chartaab's card: four indigo warps, four orange wefts, over and under.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-symbol.png",
+  "slug": "symbol-png",
+  "name": "Symbol, PNG",
+  "description": "1024 px wide, transparent.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-symbol-small.svg",
+  "slug": "symbol-small",
+  "name": "Symbol, small",
+  "description": "Two threads each way, for 32 px and under.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-symbol-small.png",
+  "slug": "symbol-small-png",
+  "name": "Symbol, small, PNG",
+  "description": "1024 px wide, transparent.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-symbol-on-dark.svg",
+  "slug": "symbol-on-dark",
+  "name": "Symbol, on dark",
+  "description": "The same paper card on a dark ground.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-symbol-on-dark.png",
+  "slug": "symbol-on-dark-png",
+  "name": "Symbol, on dark, PNG",
+  "description": "1024 px wide.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-symbol-mono.svg",
+  "slug": "symbol-mono",
+  "name": "Symbol, one colour",
+  "description": "Ink threads; the gaps carry the weave.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-symbol-mono.png",
+  "slug": "symbol-mono-png",
+  "name": "Symbol, one colour, PNG",
+  "description": "1024 px wide, transparent.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-symbol-mono-white.svg",
+  "slug": "symbol-mono-white",
+  "name": "Symbol, one colour, white",
+  "description": "White threads for dark grounds.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-symbol-mono-white.png",
+  "slug": "symbol-mono-white-png",
+  "name": "Symbol, one colour, white, PNG",
+  "description": "1024 px wide.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charweave-symbol-indigo.svg",
+  "slug": "symbol-indigo",
+  "name": "Symbol, indigo",
+  "description": "One colour in the warp's indigo.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charweave-symbol-indigo.png",
+  "slug": "symbol-indigo-png",
+  "name": "Symbol, indigo, PNG",
+  "description": "1024 px wide, transparent.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/symbol.svg",
+  "slug": "app-symbol",
+  "name": "In-app symbol",
+  "description": "The card the app shows beside its name (public/brand/symbol.svg).",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/favicon.svg",
+  "slug": "favicon-svg",
+  "name": "Favicon, SVG",
+  "description": "Two threads each way, so it reads at 16 px.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/favicon.ico",
+  "slug": "favicon-ico",
+  "name": "Favicon, ICO",
+  "description": "16, 32 and 48 px in one file, for older browsers.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/apple-touch-icon.png",
+  "slug": "apple-touch-icon",
+  "name": "Apple touch icon",
+  "description": "180 px: the paper card on ink.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/icon-512.png",
+  "slug": "pwa-512",
+  "name": "Web app icon, 512",
+  "description": "For the web app manifest.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/icon-192.png",
+  "slug": "pwa-192",
+  "name": "Web app icon, 192",
+  "description": "For the web app manifest.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/maskable-512.png",
+  "slug": "maskable-512",
+  "name": "Maskable icon, 512",
+  "description": "Everything inside the safe zone.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/site.webmanifest",
+  "slug": "webmanifest",
+  "name": "Web app manifest",
+  "description": "Name, colours and icons, for public/.",
+  "tags": [
+   "icon"
+  ]
+ }
+]
