@@ -15,7 +15,7 @@ CharWeave is a Chartaab product, and this is its brand kit, direction **Warp and
 | `icons/` | 74 icons (`svg/`), the sprite `icons.svg` with `cw-*` ids, `icons.tsx`, and `lucide-map.md` (which icon replaces which) |
 | `tokens/` | The drop-in `chartaab.css` (CharWeave's version 2) with its `manifest.json`, the DTCG token files, and `contrast.txt` |
 | `ui/charweave.css` | The components the screens are built from, on the tokens and the `--cw-*` names |
-| `screens/` | 19 redesigned screens, and the HTML they're captured from |
+| `screens/` | 19 redesigned screens as PNGs. The build generates HTML previews locally in `screens/html/`. |
 | `ui-inventory.md` | Every current screen, component and icon, and 50 UX problems with file and line |
 | `motion/` | The logo weaving itself (SVG, MP4, GIF), the loader, `motion-spec.json` |
 | `art/`, `github/` | The sign-in panel, the GitHub social preview, the README headers |
