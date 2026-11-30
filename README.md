@@ -154,4 +154,6 @@ See the [product architecture](CharWeave_Product_Architecture_and_Implementation
 
 ## Licensing
 
-The original CharWeave application code is licensed under [Apache-2.0](LICENSE). See the [NOTICE](NOTICE) for the scope, including the separate status of the bundled Chartaab design assets and screenshots. The bundled fonts carry their own licenses in [packages/ui/tokens](packages/ui/tokens).
+CharWeave's original application code, build configuration, and documentation are available under the [Apache License 2.0](LICENSE). The [NOTICE](NOTICE) describes the scope of the grant. The Chartaab theme, design tokens, branding, and screenshots are excluded from that grant.
+
+The bundled fonts use the SIL Open Font License 1.1. Their copyright and license notices are in [packages/ui/tokens](packages/ui/tokens) and [brand/fonts-src](brand/fonts-src). Third-party software retains its respective licenses. Production web builds include notices for bundled JavaScript dependencies in `licenses/web-dependencies.md`, available at `/licenses/web-dependencies.md` in the Docker deployment.
