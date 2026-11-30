@@ -1,6 +1,29 @@
-# Connect CharWeave to a model client
+# CharWeave MCP server
 
-CharWeave serves MCP over Streamable HTTP at `/api/v1/mcp`. The endpoint runs in the existing Docker Compose API container and uses the same gateway as the web app. Use the local Compose profile when the MCP client runs on the same computer, or deploy with the [HTTPS server profile](../README.md#deploy-on-a-server) when the client connects remotely.
+CharWeave includes a project-scoped [Model Context Protocol](https://modelcontextprotocol.io/) server. It lets a model client read and, when explicitly granted, change work in one CharWeave project. The server uses Streamable HTTP at `/api/v1/mcp`, runs in the existing API container, and is served through the same gateway as the web application.
+
+The connection is deliberately created by a signed-in CharWeave user. There are no global MCP credentials and no default connection. Every connection belongs to one project, has a selected action set, and expires. The server checks the current user, project membership, role, selected actions, account state, expiration, and revocation on every request.
+
+## Start the server
+
+MCP is included in both supported Compose profiles. No additional service or port is required.
+
+For a local installation, start the normal stack:
+
+```sh
+docker compose up --build -d --wait
+```
+
+The local endpoint is `http://localhost:8080/api/v1/mcp`, or the port selected with `CHARWEAVE_PORT`.
+
+For a server installation, set the public hostname and start the HTTPS profile:
+
+```sh
+export CHARWEAVE_DOMAIN=work.example.org
+docker compose -f compose.yaml -f compose.server.yaml up --build -d --wait
+```
+
+The remote endpoint is `https://work.example.org/api/v1/mcp`. Use the same public hostname that users use for the web application. Do not expose the API container directly.
 
 ## Grant access
 
@@ -11,6 +34,8 @@ CharWeave serves MCP over Streamable HTTP at `/api/v1/mcp`. The endpoint runs in
 Each connection covers one project. Create separate connections for additional projects or clients. Your current project role limits what each connection can do. The connections list shows the actions currently available after any role change. The server checks access on every request, even if the client still shows a cached tool. Removing your project membership removes its connections. Account security changes that update your account revision also invalidate existing connections.
 
 To change the permitted actions or renew a connection, create a replacement and revoke the old one. Revocation takes effect on the next request.
+
+CharWeave accepts one to twenty active connections per account. Each connection can expire after 1, 7, or 30 days. The generated value begins with `cw_mcp_` and is displayed only when the connection is created. CharWeave stores only its digest. If the value is lost, revoke the connection and create a replacement.
 
 ## Configure the client
 
@@ -24,6 +49,21 @@ Add a remote MCP server in your model client's settings. Use the connection toke
 | Authorization       | Select Bearer authentication and enter the connection token |
 
 If your client asks for custom headers, use the header name `Authorization` and enter `Bearer ` followed by the token in its private credential field. Store the token in the client’s secret store. Avoid saving it in prompts, shared configs, Git, or logs. The server supports manual connection tokens. A client that requires an OAuth sign-in flow needs a different integration.
+
+A client that accepts a generic URL and headers can use this shape. Replace the placeholder locally and keep the file out of Git.
+
+```json
+{
+  "mcpServers": {
+    "charweave": {
+      "url": "https://work.example.org/api/v1/mcp",
+      "headers": {
+        "Authorization": "Bearer cw_mcp_<connection-token>"
+      }
+    }
+  }
+}
+```
 
 After connecting, refresh the client's tools and ask it to list the selected project's columns if you granted that permission. Compare the result with the board. If the client cannot connect, check that the host and port are reachable from where the client runs, that the token is current, and that the URL includes `/api/v1/mcp`. If a tool is missing, check the connection's actions and your current project role.
 
@@ -42,6 +82,29 @@ After connecting, refresh the client's tools and ask it to list the selected pro
 | Read project members          | `list_project_members`     | Administrator                      |
 
 Issues and columns must belong to the connection's project. Management of accounts, teams, project grants, credentials, and infrastructure stays in the normal CharWeave interface. Write tools use the same validation and permissions as the web app and create audit entries.
+
+The effective permission set is the intersection of the scopes selected when the connection was created and the user's current project role. A previously granted scope cannot expand a user's role. If a role is reduced, the tool disappears or returns an authorization error on the next request. If a user is suspended, a temporary password is still active, the account revision changes, or the connection expires, the token is rejected.
+
+## Tool reference
+
+The server registers only the tools allowed by the effective permission set.
+
+| Tool | Purpose | Input highlights |
+| --- | --- | --- |
+| `get_project` | Read the selected project | No arguments |
+| `list_board_columns` | Read column IDs, labels, and categories | No arguments |
+| `list_issues` | Search and paginate project issues | Query, status, assignee, dates, sort, and `nextCursor` |
+| `get_issue` | Read one issue | Issue UUID |
+| `create_issue` | Create an issue | Issue fields and an idempotency `requestKey` |
+| `edit_issue` | Edit issue fields | Issue UUID, latest `version`, and changes |
+| `move_issue` | Move an issue to a column | Issue UUID, latest `version`, and status ID |
+| `add_board_column` | Add a named board column | Column name and category |
+| `rename_board_column` | Rename a board column | Column ID and new name |
+| `list_project_members` | Read project members and roles | No arguments |
+
+The write tools use optimistic concurrency. Read the current issue first, send its latest version, and stop when the server reports a conflict. Retry the same `create_issue` request with the same `requestKey` only when retrying the same operation.
+
+The transport accepts one JSON-RPC MCP message per HTTP `POST`. Missing or invalid bearer credentials receive `401`. `GET` and `DELETE` requests to the MCP endpoint are rejected. Browser-origin requests must pass the same-origin check used by the web application.
 
 ## Base prompt
 
