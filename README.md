@@ -5,7 +5,9 @@
   <img alt="CharWeave — Project and issue tracking on your own server" src="brand/github/readme-header-light.png">
 </picture>
 
-CharWeave is Chartaab’s self-hosted workspace for tracking project work. Give each project a private board, define stages such as Planning and Review, and move issues from To do to Done. Board and list views show the same issues. Your installation keeps its accounts and data in PostgreSQL on the host you manage.
+**Built by [CharTaab](https://chartaab.ir).**
+
+CharWeave is a self-hosted workspace for tracking project work. Give each project a private board, define stages such as Planning and Review, and move issues from To do to Done. Board and list views show the same issues. Your installation keeps its accounts and data in PostgreSQL on the host you manage.
 
 ![CharWeave board with sample work in Planning, In progress, and Done](docs/images/board.png)
 
