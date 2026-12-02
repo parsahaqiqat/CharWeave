@@ -242,10 +242,11 @@ def main():
         m.add("app-icons", rel, slug, name, desc, ["icon"])
     import json
     write("icons/app/site.webmanifest", json.dumps({
-        "name": "CharWeave", "short_name": "CharWeave", "description": "Chartaab's self-hosted project and issue tracker.",
-        "start_url": "/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#16171b",
-        "icons": [{"src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png"},
-                  {"src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png"},
+        "name": "CharWeave", "short_name": "CharWeave", "description": "Self-hosted project and issue tracking by CharTaab.",
+        "lang": "en", "id": "/", "start_url": "/", "scope": "/", "display": "standalone",
+        "background_color": "#ffffff", "theme_color": "#121316",
+        "icons": [{"src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                  {"src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                   {"src": "/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, indent=2) + "\n")
     m.save()
     r.save()

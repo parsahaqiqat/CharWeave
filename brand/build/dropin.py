@@ -92,9 +92,18 @@ HEAD_NEW = """    <meta
       content="#121316"
       media="(prefers-color-scheme: dark)"
     />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link
+      rel="icon"
+      href="/brand/favicon.svg"
+      type="image/svg+xml"
+      sizes="any"
+    />
+    <link
+      rel="apple-touch-icon"
+      href="/brand/apple-touch-icon.png"
+      sizes="180x180"
+    />
     <link rel="manifest" href="/site.webmanifest" />
 """
 

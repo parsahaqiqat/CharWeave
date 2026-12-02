@@ -17,7 +17,7 @@ CharWeave is in active development. The current build supports private projects,
 
 You need Git, Docker Engine or Docker Desktop, and Docker Compose 2.24.4 or later. Start Docker and confirm that `docker compose version` runs. The host needs internet access to download the pinned images and dependencies. Docker builds the frontend and backend and starts PostgreSQL as part of the stack.
 
-1. Clone with a GitHub account that has access to the private repository.
+1. Clone the CharWeave repository.
 
    ```sh
    git clone https://github.com/parsahaqiqat/CharWeave.git
